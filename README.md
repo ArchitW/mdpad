@@ -1,47 +1,114 @@
-# Svelte + TS + Vite
+# mdpad
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+A lightweight Markdown editor and viewer for Debian-based Linux (Ubuntu, Linux Mint, Debian).
 
-## Recommended IDE Setup
+Most Markdown apps are Electron shells around a web page: slow to start, heavy on memory, and poorly integrated with the desktop. mdpad is a native app built with [Tauri 2](https://v2.tauri.app), Rust, and Svelte 5. It starts fast, uses little memory, follows your system theme, and behaves like a normal Linux application — open a `.md` file from your file manager and it just works.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+## Features
 
-## Need an official Svelte framework?
+- **Three views** — Editor, Viewer, and Split (live preview) with a draggable divider
+- **Fast editor** — CodeMirror 6 with Markdown syntax highlighting, word wrap, and optional line numbers
+- **Correct rendering** — GitHub Flavored Markdown via markdown-it: tables, task lists, footnotes, heading anchors, and syntax-highlighted code blocks
+- **Safe by default** — rendered HTML is sanitized with DOMPurify
+- **Light / Dark / System themes** — follows your desktop setting or your choice
+- **Your fonts** — separate editor and UI font family, size, and line height
+- **Keyboard-first** — shortcuts for every common action (see table below)
+- **Recent files** and a status bar with word/char count, encoding, and view mode
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+## Install
 
-## Technical considerations
+### Build from source
 
-**Why use this over SvelteKit?**
+You need Node.js 18+, Rust (stable), and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/#linux) (WebKitGTK 4.1, GTK 3, and related development libraries).
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
-
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
-
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
-
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
-
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
-
-**Why include `.vscode/extensions.json`?**
-
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
-
-**Why enable `allowJs` in the TS template?**
-
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
-
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
+```bash
+git clone https://github.com/ArchitW/mdpad.git
+cd mdpad
+npm install
+npm run tauri:build
 ```
+
+On Debian-based systems this produces a `.deb` package at:
+
+```
+src-tauri/target/release/bundle/deb/mdpad_0.1.0_amd64.deb
+```
+
+Install it with:
+
+```bash
+sudo apt install ./src-tauri/target/release/bundle/deb/mdpad_0.1.0_amd64.deb
+```
+
+The package depends on `hunspell` and `hunspell-en-us` for spellchecking.
+
+## Usage
+
+```bash
+mdpad notes.md            # open a file
+mdpad --view editor notes.md
+mdpad --split notes.md
+mdpad --readonly notes.md
+mdpad --new
+```
+
+| Option | Description |
+|---|---|
+| `--view <editor\|viewer\|split>` | Initial view mode |
+| `--edit` / `--editor` | Start in editor view |
+| `--split` | Start in split view |
+| `--readonly` | Open read-only in viewer |
+| `--new` | Start with a new empty document |
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+O` | Open file |
+| `Ctrl+N` | New document |
+| `Ctrl+S` | Save |
+| `Ctrl+Shift+S` | Save as |
+| `Ctrl+F` | Find |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Editor / Viewer / Split view |
+| `Ctrl+,` | Settings |
+| `F11` | Fullscreen |
+| `Esc` | Close find bar / settings |
+
+## Settings
+
+Settings are stored in `~/.config/mdpad/config.json` and recent files in `~/.local/share/mdpad/recent.json`. Open Settings with `Ctrl+,` or the toolbar button to change theme, default view, fonts, Markdown options (GFM, footnotes, raw HTML, sanitization), and spellcheck language.
+
+## Development
+
+```bash
+npm install          # install frontend dependencies
+npm run tauri:dev    # run the app with hot reload (Vite dev server on :1420)
+npm run build        # build the frontend only
+npm run check        # typecheck (svelte-check + tsc)
+cargo check --manifest-path src-tauri/Cargo.toml   # check the Rust backend
+```
+
+### Project structure
+
+```
+src/
+  components/   Editor, Viewer, SplitView, Toolbar, StatusBar, SearchBar, SettingsModal
+  stores/       document, settings, ui, search state (Svelte 5 runes)
+  lib/          markdown rendering, theming, search, spellcheck, files, shortcuts
+src-tauri/
+  src/lib.rs    Tauri commands: config, file I/O, recent files, spellcheck, CLI args
+```
+
+## Roadmap
+
+- **Phase 2 (MVP):** full spellcheck with system Hunspell dictionaries, `.deb` release testing
+- **Phase 3 (Polish):** scroll sync in split view, right-click context menus, copy-code-block button, external-change detection with file watcher
+- **Phase 4 (Advanced):** Mermaid diagrams, math rendering, PDF/HTML export, tabs, document outline
+
+## Contributing
+
+Issues and pull requests are welcome. Keep changes small and focused, follow the existing patterns (Svelte 5 runes, Tauri commands, stores for shared state), and make sure `npm run check` and `cargo check` pass before submitting. Do not add heavy UI libraries or Electron-style dependencies — staying lightweight is the point of the project.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
