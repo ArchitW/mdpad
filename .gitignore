@@ -28,6 +28,7 @@ AGENTS.md
 circles-1-product-goal-IUJS.md
 /docs
 package-lock.json
+*.tsbuildinfo
 session
 PROMPT-INDEX.md
 PROMPT-ROUTING.md

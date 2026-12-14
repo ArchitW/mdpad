@@ -13,7 +13,7 @@ name = "mdpad_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2" }
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
@@ -23,6 +23,10 @@ thiserror = "1.0"
 tokio = { version = "1", features = ["full"] }
 dirs = "5"
 notify = "6"
-tauri = { version = "2", features = ["macros", "dialog-all", "fs-all", "shell-all", "process-all"] }
+log = "0.4"
+tauri = { version = "2", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-shell = "2"

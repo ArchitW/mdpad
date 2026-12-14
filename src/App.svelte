@@ -1,89 +1,579 @@
-<script>
-  import svelteLogo from './assets/svelte.svg'
-  import viteLogo from './assets/vite.svg'
-  import heroImg from './assets/hero.png'
-  import Counter from './lib/Counter.svelte'
+// src/App.svelte
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import Toolbar from './components/Toolbar.svelte';
+  import StatusBar from './components/StatusBar.svelte';
+  import SearchBar from './components/SearchBar.svelte';
+  import SplitView from './components/SplitView.svelte';
+  import SettingsModal from './components/SettingsModal.svelte';
+  import { settingsStore } from './stores/settingsStore';
+  import { uiStore } from './stores/uiStore';
+  import { documentStore } from './stores/documentStore';
+  import { initTheme } from './lib/theme';
+  import { setupGlobalShortcuts } from './lib/shortcuts';
+
+  let themeCleanup: () => void = () => {};
+  let shortcutCleanup: () => void = () => {};
+
+  onMount(() => {
+    (async () => {
+      // Load settings
+      await settingsStore.load();
+
+      // Initialize theme
+      themeCleanup = initTheme() || (() => {});
+
+      // Setup keyboard shortcuts
+      shortcutCleanup = setupGlobalShortcuts();
+
+      // Handle CLI file argument
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const args = await invoke<{ files: string[]; view_mode?: string }>('cli_args');
+        if (args.view_mode) {
+          uiStore.setViewMode(args.view_mode as 'editor' | 'viewer' | 'split');
+        }
+        if (args.files && args.files.length > 0) {
+          await documentStore.open(args.files[0]);
+        }
+      } catch {
+        // CLI args not available or failed
+      }
+    })();
+
+    return () => {
+      themeCleanup?.();
+      shortcutCleanup?.();
+    };
+  });
 </script>
 
-<section id="center">
-  <div class="hero">
-    <img src={heroImg} class="base" width="170" height="179" alt="" />
-    <img src={svelteLogo} class="framework" alt="Svelte logo" />
-    <img src={viteLogo} class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/App.svelte</code> and save to test <code>HMR</code></p>
-  </div>
-  <Counter />
-</section>
+<div class="app">
+  <Toolbar />
+  <SearchBar />
+  <main class="main-content">
+    <SplitView />
+  </main>
+  <StatusBar />
+  <SettingsModal />
+</div>
 
-<div class="ticks"></div>
+<style>
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui-font-family, system-ui);
+    font-size: var(--ui-font-size, 13px);
+  }
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true">
-      <use href="/icons.svg#documentation-icon"></use>
-    </svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank" rel="noreferrer">
-          <img class="logo" src={viteLogo} alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://svelte.dev/" target="_blank" rel="noreferrer">
-          <img class="button-icon" src={svelteLogo} alt="" />
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true">
-      <use href="/icons.svg#social-icon"></use>
-    </svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li>
-        <a href="https://github.com/vitejs/vite" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#github-icon"></use>
-          </svg>
-          GitHub
-        </a>
-      </li>
-      <li>
-        <a href="https://chat.vite.dev/" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#discord-icon"></use>
-          </svg>
-          Discord
-        </a>
-      </li>
-      <li>
-        <a href="https://x.com/vite_js" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#x-icon"></use>
-          </svg>
-          X.com
-        </a>
-      </li>
-      <li>
-        <a href="https://bsky.app/profile/vite.dev" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#bluesky-icon"></use>
-          </svg>
-          Bluesky
-        </a>
-      </li>
-    </ul>
-  </div>
-</section>
+  .main-content {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
 
-<div class="ticks"></div>
-<section id="spacer"></section>
+  :global(.toolbar) {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 12px;
+    background: var(--toolbar-bg);
+    border-bottom: 1px solid var(--toolbar-border);
+    flex-wrap: wrap;
+  }
+
+  :global(.toolbar-group) {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  :global(.toolbar-group.view-switcher) {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  :global(.toolbar-group.view-switcher button) {
+    border: none;
+    border-radius: 0;
+  }
+
+  :global(.toolbar-group.view-switcher button:first-child) {
+    border-radius: 6px 0 0 6px;
+  }
+
+  :global(.toolbar-group.view-switcher button:last-child) {
+    border-radius: 0 6px 6px 0;
+  }
+
+  :global(.toolbar button) {
+    padding: 6px 12px;
+    background: var(--button-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: inherit;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+
+  :global(.toolbar button:hover:not(:disabled)) {
+    background: var(--button-hover);
+    border-color: var(--border-hover);
+  }
+
+  :global(.toolbar button.active) {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  :global(.toolbar button:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  :global(.statusbar) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    background: var(--status-bg);
+    border-top: 1px solid var(--status-border);
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  :global(.status-left),
+  :global(.status-right) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  :global(.status-item) {
+    white-space: nowrap;
+  }
+
+  :global(.status-item.separator) {
+    opacity: 0.5;
+  }
+
+  :global(.searchbar) {
+    padding: 8px 12px;
+    background: var(--toolbar-bg);
+    border-bottom: 1px solid var(--toolbar-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  :global(.search-row) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  :global(.search-input) {
+    flex: 1;
+    max-width: 400px;
+    padding: 6px 10px;
+    background: var(--input-bg);
+    color: var(--text);
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    font-size: inherit;
+    font-family: inherit;
+  }
+
+  :global(.search-input:focus) {
+    outline: none;
+    border-color: var(--input-focus);
+  }
+
+  :global(.checkbox-label) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  :global(.icon-btn) {
+    padding: 6px 10px;
+    background: var(--button-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  :global(.icon-btn:hover) {
+    background: var(--button-hover);
+  }
+
+  :global(.small-btn) {
+    padding: 6px 12px;
+    background: var(--button-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  :global(.small-btn:hover) {
+    background: var(--button-hover);
+  }
+
+  :global(.match-count) {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  :global(.split-container) {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  :global(.split-panel) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  :global(.editor-panel) {
+    background: var(--editor-bg);
+    border-right: 1px solid var(--border);
+  }
+
+  :global(.viewer-panel) {
+    background: var(--viewer-bg);
+    overflow-y: auto;
+  }
+
+  :global(.split-resizer) {
+    width: 6px;
+    background: var(--border);
+    cursor: ew-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  :global(.split-resizer:hover) {
+    background: var(--accent);
+  }
+
+  :global(.resizer-handle) {
+    color: var(--text-secondary);
+    font-size: 12px;
+    user-select: none;
+  }
+
+  :global(.editor-container) {
+    flex: 1;
+    overflow: hidden;
+  }
+
+  :global(.editor-container .cm-editor) {
+    height: 100%;
+  }
+
+  :global(.viewer) {
+    padding: 24px 32px;
+    max-width: 900px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  :global(.viewer h1),
+  :global(.viewer h2),
+  :global(.viewer h3),
+  :global(.viewer h4),
+  :global(.viewer h5),
+  :global(.viewer h6) {
+    margin-top: 24px;
+    margin-bottom: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--text);
+  }
+
+  :global(.viewer h1) {
+    font-size: 2em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+
+  :global(.viewer h2) {
+    font-size: 1.5em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+
+  :global(.viewer h3) {
+    font-size: 1.25em;
+  }
+
+  :global(.viewer p) {
+    margin-bottom: 16px;
+  }
+
+  :global(.viewer a) {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  :global(.viewer a:hover) {
+    text-decoration: underline;
+  }
+
+  :global(.viewer code) {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.9em;
+  }
+
+  :global(.viewer pre) {
+    background: var(--code-bg);
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin-bottom: 16px;
+  }
+
+  :global(.viewer pre code) {
+    background: transparent;
+    padding: 0;
+  }
+
+  :global(.viewer blockquote) {
+    border-left: 4px solid var(--border);
+    padding-left: 16px;
+    margin-left: 0;
+    color: var(--text-secondary);
+  }
+
+  :global(.viewer table) {
+    border-collapse: collapse;
+    width: 100%;
+    margin-bottom: 16px;
+  }
+
+  :global(.viewer th),
+  :global(.viewer td) {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+  }
+
+  :global(.viewer th) {
+    background: var(--code-bg);
+    font-weight: 600;
+  }
+
+  :global(.viewer img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :global(.viewer ul),
+  :global(.viewer ol) {
+    margin-bottom: 16px;
+    padding-left: 24px;
+  }
+
+  :global(.viewer li) {
+    margin-bottom: 4px;
+  }
+
+  :global(.viewer hr) {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+
+  :global(.modal-overlay) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+
+  :global(.modal) {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  }
+
+  :global(.modal-header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  :global(.modal-header h2) {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  :global(.close-btn) {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text-secondary);
+    padding: 4px;
+  }
+
+  :global(.close-btn:hover) {
+    color: var(--text);
+  }
+
+  :global(.modal-body) {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  :global(.modal-body section) {
+    margin-bottom: 24px;
+  }
+
+  :global(.modal-body section:last-child) {
+    margin-bottom: 0;
+  }
+
+  :global(.modal-body h3) {
+    margin: 0 0 12px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  :global(.setting-row) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  :global(.setting-row label) {
+    flex: 0 0 180px;
+    font-size: 13px;
+  }
+
+  :global(.setting-row.checkbox label) {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  :global(.setting-row input[type='text']),
+  :global(.setting-row input[type='number']),
+  :global(.setting-row select) {
+    flex: 1;
+    padding: 6px 10px;
+    background: var(--input-bg);
+    color: var(--text);
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    font-size: inherit;
+    font-family: inherit;
+  }
+
+  :global(.setting-row input:focus),
+  :global(.setting-row select:focus) {
+    outline: none;
+    border-color: var(--input-focus);
+  }
+
+  :global(.modal-footer) {
+    display: flex;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  :global(.btn-primary) {
+    padding: 8px 20px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  :global(.btn-primary:hover) {
+    background: var(--accent-hover);
+  }
+
+  :global(.btn-danger) {
+    padding: 8px 16px;
+    background: transparent;
+    color: #dc2626;
+    border: 1px solid #dc2626;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  :global(.btn-danger:hover) {
+    background: #dc2626;
+    color: white;
+  }
+
+  :global(::-webkit-scrollbar) {
+    width: 10px;
+    height: 10px;
+  }
+
+  :global(::-webkit-scrollbar-track) {
+    background: var(--scrollbar-track);
+  }
+
+  :global(::-webkit-scrollbar-thumb) {
+    background: var(--scrollbar-thumb);
+    border-radius: 5px;
+  }
+
+  :global(::-webkit-scrollbar-thumb:hover) {
+    background: var(--text-secondary);
+  }
+</style>

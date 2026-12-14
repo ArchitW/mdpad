@@ -1,0 +1,320 @@
+// src/components/SettingsModal.svelte
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { settingsStore } from '../stores/settingsStore';
+  import { uiStore } from '../stores/uiStore';
+  import { getAvailableDictionaries } from '../lib/spellcheck';
+
+  let availableLanguages: string[] = $state(['en_US']);
+
+  onMount(async () => {
+    availableLanguages = await getAvailableDictionaries();
+  });
+
+  function handleClose() {
+    uiStore.closeSettings();
+  }
+
+  function handleReset() {
+    if (confirm('Reset all settings to defaults?')) {
+      settingsStore.reset();
+    }
+  }
+
+  function updateEditor<K extends keyof typeof settingsStore.settings.editor>(
+    key: K,
+    value: (typeof settingsStore.settings.editor)[K]
+  ) {
+    settingsStore.updateNested('editor', key, value);
+  }
+
+  function updateUI<K extends keyof typeof settingsStore.settings.ui>(
+    key: K,
+    value: (typeof settingsStore.settings.ui)[K]
+  ) {
+    settingsStore.updateNested('ui', key, value);
+  }
+
+  function updateMarkdown<K extends keyof typeof settingsStore.settings.markdown>(
+    key: K,
+    value: (typeof settingsStore.settings.markdown)[K]
+  ) {
+    settingsStore.updateNested('markdown', key, value);
+  }
+
+  function updateSpellcheck<K extends keyof typeof settingsStore.settings.spellcheck>(
+    key: K,
+    value: (typeof settingsStore.settings.spellcheck)[K]
+  ) {
+    settingsStore.updateNested('spellcheck', key, value);
+  }
+
+  function updateFiles<K extends keyof typeof settingsStore.settings.files>(
+    key: K,
+    value: (typeof settingsStore.settings.files)[K]
+  ) {
+    settingsStore.updateNested('files', key, value);
+  }
+
+  function updateTheme(value: 'light' | 'dark' | 'system') {
+    settingsStore.update('theme', value);
+    uiStore.setTheme(value);
+  }
+
+  function updateViewMode(value: 'editor' | 'viewer' | 'split') {
+    settingsStore.update('viewMode', value);
+    uiStore.setViewMode(value);
+  }
+</script>
+
+{#if uiStore.settingsOpen}
+  <div class="modal-overlay" onclick={handleClose} onkeydown={(e) => { if (e.key === 'Escape') handleClose(); }} role="presentation">
+    <div class="modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Settings" aria-modal="true" tabindex="-1">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button onclick={handleClose} class="close-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <section>
+          <h3>Appearance</h3>
+          <div class="setting-row">
+            <label for="theme">Theme</label>
+            <select
+              id="theme"
+              value={settingsStore.settings.theme}
+              onchange={(e) => updateTheme((e.target as HTMLSelectElement).value as 'light' | 'dark' | 'system')}
+            >
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="system">System</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <label for="viewMode">Default View</label>
+            <select
+              id="viewMode"
+              value={settingsStore.settings.viewMode}
+              onchange={(e) => updateViewMode((e.target as HTMLSelectElement).value as 'editor' | 'viewer' | 'split')}
+            >
+              <option value="editor">Editor</option>
+              <option value="viewer">Viewer</option>
+              <option value="split">Split</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <label for="uiFont">UI Font Family</label>
+            <input
+              id="uiFont"
+              type="text"
+              value={settingsStore.settings.ui.fontFamily}
+              oninput={(e) => updateUI('fontFamily', (e.target as HTMLInputElement).value)}
+            />
+          </div>
+
+          <div class="setting-row">
+            <label for="uiFontSize">UI Font Size</label>
+            <input
+              id="uiFontSize"
+              type="number"
+              min="10"
+              max="24"
+              value={settingsStore.settings.ui.fontSize}
+              oninput={(e) => updateUI('fontSize', parseInt((e.target as HTMLInputElement).value))}
+            />
+          </div>
+        </section>
+
+        <section>
+          <h3>Editor</h3>
+          <div class="setting-row">
+            <label for="editorFont">Editor Font Family</label>
+            <input
+              id="editorFont"
+              type="text"
+              value={settingsStore.settings.editor.fontFamily}
+              oninput={(e) => updateEditor('fontFamily', (e.target as HTMLInputElement).value)}
+            />
+          </div>
+
+          <div class="setting-row">
+            <label for="editorFontSize">Editor Font Size</label>
+            <input
+              id="editorFontSize"
+              type="number"
+              min="10"
+              max="24"
+              value={settingsStore.settings.editor.fontSize}
+              oninput={(e) => updateEditor('fontSize', parseInt((e.target as HTMLInputElement).value))}
+          />
+          </div>
+
+          <div class="setting-row">
+            <label for="editorLineHeight">Line Height</label>
+            <input
+              id="editorLineHeight"
+              type="number"
+              step="0.1"
+              min="1"
+              max="3"
+              value={settingsStore.settings.editor.lineHeight}
+              oninput={(e) => updateEditor('lineHeight', parseFloat((e.target as HTMLInputElement).value))}
+            />
+          </div>
+
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.editor.wordWrap}
+                onchange={(e) => updateEditor('wordWrap', (e.target as HTMLInputElement).checked)}
+              />
+              Word Wrap
+            </label>
+          </div>
+
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.editor.lineNumbers}
+                onchange={(e) => updateEditor('lineNumbers', (e.target as HTMLInputElement).checked)}
+              />
+              Line Numbers
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3>Markdown</h3>
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.markdown.sanitizeHtml}
+                onchange={(e) => updateMarkdown('sanitizeHtml', (e.target as HTMLInputElement).checked)}
+              />
+              Sanitize HTML (recommended)
+            </label>
+          </div>
+
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.markdown.enableGfm}
+                onchange={(e) => updateMarkdown('enableGfm', (e.target as HTMLInputElement).checked)}
+              />
+              GitHub Flavored Markdown
+            </label>
+          </div>
+
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.markdown.enableFootnotes}
+                onchange={(e) => updateMarkdown('enableFootnotes', (e.target as HTMLInputElement).checked)}
+              />
+              Footnotes
+            </label>
+          </div>
+
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.markdown.enableRawHtml}
+                onchange={(e) => updateMarkdown('enableRawHtml', (e.target as HTMLInputElement).checked)}
+              />
+              Raw HTML (⚠️ security risk)
+            </label>
+          </div>
+
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.markdown.enableMermaid}
+                onchange={(e) => updateMarkdown('enableMermaid', (e.target as HTMLInputElement).checked)}
+              />
+              Mermaid Diagrams
+            </label>
+          </div>
+
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.markdown.enableMath}
+                onchange={(e) => updateMarkdown('enableMath', (e.target as HTMLInputElement).checked)}
+              />
+              Math (KaTeX)
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3>Spellcheck</h3>
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.spellcheck.enabled}
+                onchange={(e) => updateSpellcheck('enabled', (e.target as HTMLInputElement).checked)}
+              />
+              Enable Spellcheck
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <label for="language">Language</label>
+            <select
+              id="language"
+              value={settingsStore.settings.spellcheck.language}
+              onchange={(e) => updateSpellcheck('language', (e.target as HTMLSelectElement).value)}
+            >
+              {#each availableLanguages as lang}
+                <option value={lang}>{lang}</option>
+              {/each}
+            </select>
+          </div>
+        </section>
+
+        <section>
+          <h3>Files</h3>
+          <div class="setting-row checkbox">
+            <label>
+              <input
+                type="checkbox"
+                checked={settingsStore.settings.files.restoreLastFile}
+                onchange={(e) => updateFiles('restoreLastFile', (e.target as HTMLInputElement).checked)}
+              />
+              Restore Last File on Startup
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <label for="encoding">Default Encoding</label>
+            <select
+              id="encoding"
+              value={settingsStore.settings.files.defaultEncoding}
+              onchange={(e) => updateFiles('defaultEncoding', (e.target as HTMLSelectElement).value)}
+            >
+              <option value="utf-8">UTF-8</option>
+              <option value="utf-16">UTF-16</option>
+              <option value="latin1">Latin1</option>
+            </select>
+          </div>
+        </section>
+      </div>
+
+      <div class="modal-footer">
+        <button onclick={handleReset} class="btn-danger">Reset to Defaults</button>
+        <button onclick={handleClose} class="btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+{/if}
