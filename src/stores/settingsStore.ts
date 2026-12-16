@@ -1,5 +1,5 @@
 // src/stores/settingsStore.ts
-import type { Settings } from '$lib/settings';
+import type { Settings } from '../lib/settings';
 
 const DEFAULT_SETTINGS: Settings = {
   viewMode: 'split',
@@ -74,7 +74,7 @@ function createSettingsStore() {
     ) {
       settings = {
         ...settings,
-        [key]: { ...settings[key], [nestedKey]: value },
+        [key]: { ...(settings[key] as object), [nestedKey]: value } as unknown as Settings[K],
       };
       try {
         const { invoke } = await import('@tauri-apps/api/core');

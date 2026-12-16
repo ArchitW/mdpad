@@ -9,9 +9,10 @@
   import { autocompletion } from '@codemirror/autocomplete';
   import { settingsStore } from '../stores/settingsStore';
   import { documentStore } from '../stores/documentStore';
+  import { setEditorView } from '../lib/editorRegistry';
 
   let editorDiv: HTMLDivElement;
-  let view: EditorView;
+  let view = $state<EditorView | null>(null);
 
   const markdownCompartment = new Compartment();
   const configCompartment = new Compartment();
@@ -24,9 +25,9 @@
       markdownCompartment.of(markdown({ base: markdownLanguage, codeLanguages: [] })),
       autocompletion(),
       configCompartment.of([]),
-      EditorView.updateListener.of((update: any) => {
-        if (update.docChanged) {
-          documentStore.setContent(update.state.doc.toString());
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged && view) {
+          documentStore.setContent(view.state.doc.toString());
         }
       }),
     ];
@@ -34,6 +35,7 @@
   }
 
   function updateConfig() {
+    if (!view || !editorDiv) return;
     const s = settingsStore.settings.editor;
     const configExt: Extension[] = [];
 
@@ -46,23 +48,19 @@
       effects: configCompartment.reconfigure(configExt),
     });
 
-    // Apply font settings via CSS
-    if (editorDiv && view) {
-      const contentDiv = editorDiv.querySelector('.cm-content');
-      if (contentDiv) {
-        (contentDiv as HTMLElement).style.fontFamily = s.fontFamily;
-        (contentDiv as HTMLElement).style.fontSize = `${s.fontSize}px`;
-        (contentDiv as HTMLElement).style.lineHeight = String(s.lineHeight);
-      }
-      const scroller = editorDiv.querySelector('.cm-scroller');
-      if (scroller) {
-        (scroller as HTMLElement).style.lineHeight = String(s.lineHeight);
-      }
+    const contentDiv = editorDiv.querySelector('.cm-content');
+    if (contentDiv) {
+      (contentDiv as HTMLElement).style.fontFamily = s.fontFamily;
+      (contentDiv as HTMLElement).style.fontSize = `${s.fontSize}px`;
+      (contentDiv as HTMLElement).style.lineHeight = String(s.lineHeight);
+    }
+    const scroller = editorDiv.querySelector('.cm-scroller');
+    if (scroller) {
+      (scroller as HTMLElement).style.lineHeight = String(s.lineHeight);
     }
   }
 
   function applyWordWrap() {
-    // CodeMirror handles word wrap via CSS
     const contentDiv = editorDiv?.querySelector('.cm-content');
     if (contentDiv) {
       (contentDiv as HTMLElement).style.whiteSpace = settingsStore.settings.editor.wordWrap ? 'pre-wrap' : 'pre';
@@ -70,26 +68,39 @@
   }
 
   onMount(() => {
-    view = new EditorView({
+    const editor = new EditorView({
       state: createEditorState(),
       parent: editorDiv,
     });
-
+    view = editor;
+    setEditorView(editor);
     updateConfig();
     applyWordWrap();
   });
 
   onDestroy(() => {
+    setEditorView(null);
     view?.destroy();
+    view = null;
   });
 
-  // Reactive updates for settings
-  $: {
+  $effect(() => {
     if (view) {
       updateConfig();
       applyWordWrap();
     }
-  }
+  });
+
+  $effect(() => {
+    const content = documentStore.content;
+    if (!view) return;
+    const current = view.state.doc.toString();
+    if (current !== content) {
+      view.dispatch({
+        changes: { from: 0, to: current.length, insert: content },
+      });
+    }
+  });
 </script>
 
 <div bind:this={editorDiv} class="editor-container"></div>

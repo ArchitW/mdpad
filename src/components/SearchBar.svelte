@@ -2,6 +2,17 @@
 <script lang="ts">
   import { searchStore } from '../stores/searchStore';
   import { uiStore } from '../stores/uiStore';
+  import { documentStore } from '../stores/documentStore';
+  import { getEditorView } from '../lib/editorRegistry';
+  import { findMatches } from '../lib/search';
+  import {
+    SearchQuery,
+    setSearchQuery,
+    findNext,
+    findPrevious,
+    replaceNext,
+    replaceAll,
+  } from '@codemirror/search';
 
   let searchInput = $state<HTMLInputElement | undefined>(undefined);
   let replaceInput = $state<HTMLInputElement | undefined>(undefined);
@@ -11,6 +22,26 @@
       setTimeout(() => searchInput?.focus(), 0);
     }
   });
+
+  const editorVisible = $derived(uiStore.viewMode === 'editor' || uiStore.viewMode === 'split');
+
+  $effect(() => {
+    const q = searchStore.query;
+    const cs = searchStore.caseSensitive;
+    const view = getEditorView();
+    if (!view) return;
+    view.dispatch({
+      effects: setSearchQuery.of(new SearchQuery({ search: q, caseSensitive: cs })),
+    });
+  });
+
+  const editorMatchCount = $derived(
+    searchStore.query
+      ? findMatches(documentStore.content, searchStore.query, searchStore.caseSensitive).length
+      : 0
+  );
+
+  const matchTotal = $derived(editorVisible ? editorMatchCount : searchStore.viewerMatchCount);
 
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
@@ -27,36 +58,38 @@
   }
 
   function handleNext() {
-    if (uiStore.viewMode === 'viewer') {
-      searchStore.nextViewerMatch();
+    if (editorVisible) {
+      const view = getEditorView();
+      if (view) findNext(view);
     } else {
-      // Editor search next - handled by CodeMirror
+      searchStore.nextViewerMatch();
     }
   }
 
   function handlePrev() {
-    if (uiStore.viewMode === 'viewer') {
-      searchStore.prevViewerMatch();
+    if (editorVisible) {
+      const view = getEditorView();
+      if (view) findPrevious(view);
     } else {
-      // Editor search prev - handled by CodeMirror
+      searchStore.prevViewerMatch();
     }
   }
 
   function handleReplace() {
-    // Replace logic handled by Editor component
+    if (!editorVisible) return;
+    const view = getEditorView();
+    if (view) replaceNext(view);
   }
 
   function handleReplaceAll() {
-    // Replace all logic handled by Editor component
+    if (!editorVisible) return;
+    const view = getEditorView();
+    if (view) replaceAll(view);
   }
 
   function handleClose() {
     searchStore.close();
   }
-
-  const hasMatches = $derived(
-    uiStore.viewMode === 'viewer' && searchStore.hasViewerMatches
-  );
 </script>
 
 {#if searchStore.isOpen}
@@ -79,10 +112,14 @@
         />
         Aa
       </label>
-      {#if hasMatches}
-        <span class="match-count">
-          {searchStore.currentMatchIndex + 1} / {searchStore.viewerMatches.length}
-        </span>
+      {#if matchTotal > 0}
+        {#if editorVisible}
+          <span class="match-count">{matchTotal} match{matchTotal === 1 ? '' : 'es'}</span>
+        {:else}
+          <span class="match-count">
+            {searchStore.currentMatchIndex + 1} / {matchTotal}
+          </span>
+        {/if}
       {/if}
       <button onclick={handlePrev} title="Previous (Shift+Enter)" class="icon-btn">↑</button>
       <button onclick={handleNext} title="Next (Enter)" class="icon-btn">↓</button>
@@ -99,8 +136,8 @@
         onkeydown={handleKeydown}
         class="search-input"
       />
-      <button onclick={handleReplace} class="small-btn">Replace</button>
-      <button onclick={handleReplaceAll} class="small-btn">Replace All</button>
+      <button onclick={handleReplace} class="small-btn" disabled={!editorVisible}>Replace</button>
+      <button onclick={handleReplaceAll} class="small-btn" disabled={!editorVisible}>Replace All</button>
     </div>
   </div>
 {/if}

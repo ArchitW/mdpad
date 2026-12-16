@@ -407,6 +407,18 @@
     margin: 24px 0;
   }
 
+  :global(.viewer mark[data-mdpad-search]) {
+    background: var(--selection);
+    color: inherit;
+    border-radius: 2px;
+    padding: 0;
+  }
+
+  :global(.viewer mark[data-mdpad-search].current) {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
   :global(.modal-overlay) {
     position: fixed;
     top: 0;

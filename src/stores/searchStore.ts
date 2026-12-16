@@ -1,15 +1,18 @@
 // src/stores/searchStore.ts
 function createSearchStore() {
   let query = $state('');
+  let replaceQuery = $state('');
   let caseSensitive = $state(false);
   let isOpen = $state(false);
-  let replaceQuery = $state('');
-  let viewerMatches: { index: number; length: number }[] = $state([]);
-  let currentMatchIndex = $state(0);
+  let viewerMatchCount = $state(0);
+  let currentMatchIndex = $state(-1);
 
   return {
     get query() {
       return query;
+    },
+    get replaceQuery() {
+      return replaceQuery;
     },
     get caseSensitive() {
       return caseSensitive;
@@ -17,30 +20,24 @@ function createSearchStore() {
     get isOpen() {
       return isOpen;
     },
-    get replaceQuery() {
-      return replaceQuery;
-    },
-    get viewerMatches() {
-      return viewerMatches;
+    get viewerMatchCount() {
+      return viewerMatchCount;
     },
     get currentMatchIndex() {
       return currentMatchIndex;
     },
-    get hasViewerMatches() {
-      return viewerMatches.length > 0;
-    },
 
     open(initialQuery = '') {
       isOpen = true;
-      query = initialQuery;
+      if (initialQuery && !query) query = initialQuery;
     },
 
     close() {
       isOpen = false;
       query = '';
       replaceQuery = '';
-      viewerMatches = [];
-      currentMatchIndex = 0;
+      viewerMatchCount = 0;
+      currentMatchIndex = -1;
     },
 
     setQuery(q: string) {
@@ -55,24 +52,21 @@ function createSearchStore() {
       caseSensitive = cs;
     },
 
-    setViewerMatches(matches: { index: number; length: number }[]) {
-      viewerMatches = matches;
-      currentMatchIndex = matches.length > 0 ? 0 : -1;
+    setViewerMatchCount(n: number) {
+      viewerMatchCount = n;
+      currentMatchIndex = n > 0 ? 0 : -1;
     },
 
     nextViewerMatch() {
-      if (viewerMatches.length === 0) return;
-      currentMatchIndex = (currentMatchIndex + 1) % viewerMatches.length;
+      if (viewerMatchCount > 0) {
+        currentMatchIndex = (currentMatchIndex + 1) % viewerMatchCount;
+      }
     },
 
     prevViewerMatch() {
-      if (viewerMatches.length === 0) return;
-      currentMatchIndex = (currentMatchIndex - 1 + viewerMatches.length) % viewerMatches.length;
-    },
-
-    clearViewerMatches() {
-      viewerMatches = [];
-      currentMatchIndex = -1;
+      if (viewerMatchCount > 0) {
+        currentMatchIndex = (currentMatchIndex - 1 + viewerMatchCount) % viewerMatchCount;
+      }
     },
   };
 }
