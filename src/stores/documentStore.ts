@@ -29,6 +29,10 @@ function createDocumentStore() {
       modified = true;
     },
 
+    markClean() {
+      modified = false;
+    },
+
     async open(filePath: string) {
       try {
         const { invoke } = await import('@tauri-apps/api/core');

@@ -1,10 +1,11 @@
 // src-tauri/src/lib.rs
 use anyhow::{Context, Result};
+use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 use zspell::Dictionary;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -134,6 +135,7 @@ pub struct AppState {
     pub cli_args: Mutex<CliArgsResult>,
     pub config_cache: Mutex<Option<Settings>>,
     pub dict_cache: Mutex<HashMap<String, Dictionary>>,
+    pub watcher: Mutex<Option<RecommendedWatcher>>,
 }
 
 fn get_config_path() -> Result<PathBuf> {
@@ -205,6 +207,61 @@ async fn file_open(path: String) -> Result<FileOpenResult, String> {
 async fn file_save(path: String, content: String, _encoding: String) -> Result<(), String> {
     std::fs::write(&path, content)
         .map_err(|e| format!("Failed to write file: {}", e))?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn file_watch_start(
+    path: String,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    if let Some(old) = state.watcher.lock().map_err(|e| e.to_string())?.take() {
+        drop(old);
+    }
+    *state.watcher.lock().map_err(|e| e.to_string())? = None;
+
+    let target = Path::new(&path);
+    let parent = target.parent().unwrap_or_else(|| Path::new("."));
+    let file_name = target
+        .file_name()
+        .ok_or("Invalid file path")?
+        .to_string_lossy()
+        .to_string();
+
+    let (tx, rx) = std::sync::mpsc::channel::<notify::Result<Event>>();
+    let mut watcher =
+        notify::RecommendedWatcher::new(tx, notify::Config::default()).map_err(|e| e.to_string())?;
+    watcher
+        .watch(parent, RecursiveMode::NonRecursive)
+        .map_err(|e| e.to_string())?;
+    *state.watcher.lock().map_err(|e| e.to_string())? = Some(watcher);
+
+    let app_handle = app.clone();
+    std::thread::spawn(move || {
+        while let Ok(result) = rx.recv() {
+            let Ok(event) = result else { continue };
+            let relevant = event.paths.iter().any(|p| {
+                p.file_name().map(|n| n.to_string_lossy() == file_name).unwrap_or(false)
+            }) && matches!(
+                event.kind,
+                EventKind::Modify(_)
+                    | EventKind::Create(_)
+                    | EventKind::Remove(_)
+            );
+            if relevant {
+                let _ = app_handle.emit("file-modified", &path);
+            }
+        }
+    });
+    Ok(())
+}
+
+#[tauri::command]
+async fn file_watch_stop(state: State<'_, AppState>) -> Result<(), String> {
+    if let Some(watcher) = state.watcher.lock().map_err(|e| e.to_string())?.take() {
+        drop(watcher);
+    }
     Ok(())
 }
 
@@ -485,6 +542,7 @@ pub fn run() {
         cli_args: Mutex::new(parsed_args),
         config_cache: Mutex::new(None),
         dict_cache: Mutex::new(HashMap::new()),
+        watcher: Mutex::new(None),
     };
     
     tauri::Builder::default()
@@ -510,6 +568,8 @@ pub fn run() {
             file_save,
             file_save_as,
             file_exists,
+            file_watch_start,
+            file_watch_stop,
             cli_args,
             spellcheck_check,
             spellcheck_add_word,

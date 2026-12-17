@@ -6,14 +6,41 @@
   import SearchBar from './components/SearchBar.svelte';
   import SplitView from './components/SplitView.svelte';
   import SettingsModal from './components/SettingsModal.svelte';
+  import FileConflictDialog from './components/FileConflictDialog.svelte';
   import { settingsStore } from './stores/settingsStore';
   import { uiStore } from './stores/uiStore';
   import { documentStore } from './stores/documentStore';
   import { initTheme } from './lib/theme';
   import { setupGlobalShortcuts } from './lib/shortcuts';
+  import { initFileWatcher, setConflictHandler, stopFileWatcher, watchCurrentFile } from './lib/fileWatcher';
 
   let themeCleanup: () => void = () => {};
   let shortcutCleanup: () => void = () => {};
+
+  let conflict = $state<{ path: string; diskContent: string } | null>(null);
+
+  async function reloadFromDisk() {
+    if (!conflict) return;
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      const result = await invoke<{ path: string; content: string; encoding: string }>('file_open', {
+        path: conflict.path,
+      });
+      documentStore.setContent(result.content);
+      documentStore.markClean();
+    } catch (err) {
+      console.error('Failed to reload file:', err);
+    }
+    conflict = null;
+  }
+
+  function keepMine() {
+    conflict = null;
+  }
+
+  function cancelConflict() {
+    conflict = null;
+  }
 
   onMount(() => {
     (async () => {
@@ -26,6 +53,15 @@
       // Setup keyboard shortcuts
       shortcutCleanup = setupGlobalShortcuts();
 
+      // Initialize file watcher
+      await initFileWatcher();
+      setConflictHandler((path, diskContent) => {
+        conflict = { path, diskContent };
+      });
+
+      // Watch the initially open file and react to path changes
+      await watchCurrentFile();
+
       // Handle CLI file argument
       try {
         const { invoke } = await import('@tauri-apps/api/core');
@@ -35,6 +71,7 @@
         }
         if (args.files && args.files.length > 0) {
           await documentStore.open(args.files[0]);
+          await watchCurrentFile();
         }
       } catch {
         // CLI args not available or failed
@@ -44,7 +81,16 @@
     return () => {
       themeCleanup?.();
       shortcutCleanup?.();
+      void stopFileWatcher();
     };
+  });
+
+  // Re-arm the watcher when the document path changes
+  $effect(() => {
+    const path = documentStore.path;
+    if (path) {
+      void watchCurrentFile();
+    }
   });
 </script>
 
@@ -56,6 +102,14 @@
   </main>
   <StatusBar />
   <SettingsModal />
+  {#if conflict}
+    <FileConflictDialog
+      filename={conflict.path.split('/').pop() || conflict.path}
+      onReload={reloadFromDisk}
+      onKeepMine={keepMine}
+      onCancel={cancelConflict}
+    />
+  {/if}
 </div>
 
 <style>
