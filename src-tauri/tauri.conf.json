@@ -40,6 +40,22 @@
     "category": "Utility",
     "shortDescription": "Lightweight Markdown Editor and Viewer",
     "longDescription": "mdpad is a fast, lightweight Markdown editor and viewer for Linux. Built with Tauri 2, Rust, and Svelte 5.",
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown", "mdown", "mkdn", "mkd"],
+        "name": "Markdown Document",
+        "mimeType": "text/markdown",
+        "description": "Markdown document",
+        "role": "Editor"
+      },
+      {
+        "ext": ["markdown"],
+        "name": "Markdown Document (extra)",
+        "mimeType": "text/x-markdown",
+        "description": "Markdown document",
+        "role": "Editor"
+      }
+    ],
     "linux": {
       "deb": {
         "depends": [
