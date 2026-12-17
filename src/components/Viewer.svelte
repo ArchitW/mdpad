@@ -1,6 +1,6 @@
 // src/components/Viewer.svelte
 <script lang="ts">
-  import { renderMarkdown, renderMermaid } from '../lib/markdown';
+  import { renderMarkdown, renderMermaid, renderKatex } from '../lib/markdown';
   import { settingsStore } from '../stores/settingsStore';
   import { documentStore } from '../stores/documentStore';
   import { searchStore } from '../stores/searchStore';
@@ -142,10 +142,27 @@
     }
   }
 
+  async function renderMathBlocks(root: HTMLElement) {
+    const inline = root.querySelectorAll<HTMLElement>('.math-inline');
+    for (const el of inline) {
+      if (el.querySelector('.katex')) continue;
+      const expr = el.dataset.math ?? el.textContent ?? '';
+      const html = await renderKatex(expr, false);
+      if (html) el.innerHTML = html;
+    }
+    const display = root.querySelectorAll<HTMLElement>('.math-display');
+    for (const el of display) {
+      if (el.querySelector('.katex')) continue;
+      const expr = el.dataset.math ?? el.textContent ?? '';
+      const html = await renderKatex(expr, true);
+      if (html) el.innerHTML = html;
+    }
+  }
+
   $effect(() => {
     if (!viewerEl) return;
     void html;
-    void renderMermaidBlocks(viewerEl);
+    void renderMathBlocks(viewerEl);
   });
 </script>
 

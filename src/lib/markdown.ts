@@ -6,6 +6,7 @@ import markdownItTaskLists from 'markdown-it-task-lists';
 import hljs from 'highlight.js';
 import DOMPurify from 'dompurify';
 import mermaid from 'mermaid';
+import katex from 'katex';
 import type { MarkdownSettings } from './settings';
 
 let markdownRenderer: MarkdownIt | null = null;
@@ -29,6 +30,19 @@ export async function renderMermaid(source: string): Promise<string | null> {
     return svg;
   } catch (err) {
     console.error('Mermaid render failed:', err);
+    return null;
+  }
+}
+
+// Render a math expression to KaTeX HTML. Returns null on failure.
+export async function renderKatex(source: string, display: boolean): Promise<string | null> {
+  try {
+    return katex.renderToString(source, {
+      displayMode: display,
+      throwOnError: false,
+    });
+  } catch (err) {
+    console.error('KaTeX render failed:', err);
     return null;
   }
 }
@@ -89,6 +103,78 @@ function createRenderer(settings: MarkdownSettings): MarkdownIt {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
       return `<div class="mermaid">${escaped}</div>`;
+    };
+  }
+
+  if (settings.enableMath) {
+    // Display math: $$ ... $$ on its own lines
+    md.block.ruler.before('paragraph', 'math_display', (state, startLine, endLine) => {
+      const start = state.bMarks[startLine] + state.tShift[startLine];
+      const max = state.eMarks[startLine];
+      if (state.src.slice(start, start + 2) !== '$$') return false;
+      // find closing $$
+      let pos = start + 2;
+      let found = false;
+      let content = '';
+      for (let i = startLine; i < endLine; i++) {
+        const lineStart = state.bMarks[i] + state.tShift[i];
+        const lineEnd = state.eMarks[i];
+        const line = state.src.slice(lineStart, lineEnd);
+        if (i === startLine) {
+          content += line.slice(2);
+        } else {
+          content += '\n' + line;
+        }
+        const closeIdx = content.lastIndexOf('$$');
+        if (closeIdx !== -1 && (i > startLine || content.length > 2)) {
+          content = content.slice(0, closeIdx);
+          found = true;
+          state.line = i + 1;
+          break;
+        }
+      }
+      if (!found) return false;
+      const token = state.push('math_block', 'div', 0);
+      token.block = true;
+      token.content = content.trim();
+      return true;
+    });
+
+    // Inline math: $...$ (single dollar, no spaces inside)
+    md.inline.ruler.before('escape', 'math_inline', (state, silent) => {
+      if (state.src[state.pos] !== '$') return false;
+      if (state.src[state.pos - 1] === '\\') return false;
+      let i = state.pos + 1;
+      let content = '';
+      while (i < state.posMax) {
+        const ch = state.src[i];
+        if (ch === '\\') {
+          i += 2;
+          continue;
+        }
+        if (ch === '$') {
+          if (silent) return true;
+          const token = state.push('math_inline', 'span', 0);
+          token.content = content;
+          state.pos = i + 1;
+          return true;
+        }
+        if (ch === '\n') break;
+        content += ch;
+        i++;
+      }
+      state.pos = state.pos; // leave position; not a valid match
+      return false;
+    });
+
+    md.renderer.rules.math_inline = (tokens, idx) => {
+      const expr = tokens[idx].content;
+      return `<span class="math-inline" data-math="${expr.replace(/"/g, '&quot;')}">${expr}</span>`;
+    };
+
+    md.renderer.rules.math_block = (tokens, idx) => {
+      const expr = tokens[idx].content;
+      return `<div class="math-display" data-math="${expr.replace(/"/g, '&quot;')}">${expr}</div>\n`;
     };
   }
 
