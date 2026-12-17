@@ -18,6 +18,7 @@
 
   let editorDiv: HTMLDivElement;
   let view = $state<EditorView | null>(null);
+  let applyingProgrammatic = false;
 
   const setSpellErrors = StateEffect.define<SpellError[]>();
 
@@ -58,6 +59,7 @@
       spellField,
       EditorView.updateListener.of((update) => {
         if (update.docChanged && view) {
+          if (applyingProgrammatic) return;
           documentStore.setContent(view.state.doc.toString());
         }
       }),
@@ -147,9 +149,11 @@
     if (!view) return;
     const current = view.state.doc.toString();
     if (current !== content) {
+      applyingProgrammatic = true;
       view.dispatch({
         changes: { from: 0, to: current.length, insert: content },
       });
+      applyingProgrammatic = false;
     }
   });
 
@@ -233,7 +237,7 @@
   }
 </script>
 
-<div bind:this={editorDiv} class="editor-container" oncontextmenu={handleContextMenu}></div>
+<div bind:this={editorDiv} class="editor-container" role="textbox" aria-multiline="true" aria-label="Editor" tabindex="-1" oncontextmenu={handleContextMenu}></div>
 
 {#if contextMenu}
   <ContextMenu x={contextMenu.x} y={contextMenu.y} items={contextMenu.items} onClose={() => (contextMenu = null)} />

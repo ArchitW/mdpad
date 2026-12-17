@@ -68,8 +68,8 @@
 </script>
 
 {#if uiStore.settingsOpen}
-  <div class="modal-overlay" onclick={handleClose} onkeydown={(e) => { if (e.key === 'Escape') handleClose(); }} role="presentation">
-    <div class="modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Settings" aria-modal="true" tabindex="-1">
+  <div class="modal-overlay" onclick={(e) => { if (e.target === e.currentTarget) handleClose(); }} onkeydown={(e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') handleClose(); }} role="button" tabindex="0" aria-label="Close settings">
+    <div class="modal" role="dialog" aria-label="Settings" aria-modal="true" tabindex="-1">
       <div class="modal-header">
         <h2>Settings</h2>
         <button onclick={handleClose} class="close-btn" aria-label="Close">✕</button>

@@ -6,6 +6,7 @@
   import SearchBar from './components/SearchBar.svelte';
   import SplitView from './components/SplitView.svelte';
   import SettingsModal from './components/SettingsModal.svelte';
+  import TabBar from './components/TabBar.svelte';
   import FileConflictDialog from './components/FileConflictDialog.svelte';
   import { settingsStore } from './stores/settingsStore';
   import { uiStore } from './stores/uiStore';
@@ -26,8 +27,7 @@
       const result = await invoke<{ path: string; content: string; encoding: string }>('file_open', {
         path: conflict.path,
       });
-      documentStore.setContent(result.content);
-      documentStore.markClean();
+      documentStore.updateTabContent(conflict.path, result.content);
     } catch (err) {
       console.error('Failed to reload file:', err);
     }
@@ -96,6 +96,7 @@
 
 <div class="app">
   <Toolbar />
+  <TabBar />
   <SearchBar />
   <main class="main-content">
     <SplitView />

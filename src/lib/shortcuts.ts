@@ -44,6 +44,13 @@ export function setupGlobalShortcuts() {
       return;
     }
 
+    // Ctrl+W - Close active tab
+    if (e.ctrlKey && e.key === 'w') {
+      e.preventDefault();
+      documentStore.closeTab();
+      return;
+    }
+
     // Ctrl+Shift+S - Save As
     if (e.ctrlKey && e.shiftKey && e.key === 'S') {
       e.preventDefault();

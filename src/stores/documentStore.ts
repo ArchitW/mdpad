@@ -1,47 +1,94 @@
 // src/stores/documentStore.ts
+interface Tab {
+  id: string;
+  path: string | null;
+  content: string;
+  modified: boolean;
+  encoding: string;
+}
+
 function createDocumentStore() {
-  let content = $state('');
-  let path = $state<string | null>(null);
-  let modified = $state(false);
-  let encoding = $state('utf-8');
+  let tabs = $state<Tab[]>([]);
+  let activeTabId = $state<string | null>(null);
+  let idCounter = 0;
+
+  function activeTab(): Tab | undefined {
+    return tabs.find((t) => t.id === activeTabId) ?? tabs[0];
+  }
+
+  function newTab(): Tab {
+    idCounter += 1;
+    return { id: `tab-${idCounter}`, path: null, content: '', modified: false, encoding: 'utf-8' };
+  }
 
   return {
+    get tabs() {
+      return tabs;
+    },
+    get activeTabId() {
+      return activeTabId;
+    },
     get content() {
-      return content;
+      return activeTab()?.content ?? '';
     },
     get path() {
-      return path;
+      return activeTab()?.path ?? null;
     },
     get modified() {
-      return modified;
+      return activeTab()?.modified ?? false;
     },
     get encoding() {
-      return encoding;
+      return activeTab()?.encoding ?? 'utf-8';
     },
     get title() {
-      if (!path) return 'Untitled';
-      const name = path.split('/').pop() || path;
-      return modified ? `${name}•` : name;
+      const tab = activeTab();
+      if (!tab) return 'Untitled';
+      if (!tab.path) return 'Untitled';
+      const name = tab.path.split('/').pop() || tab.path;
+      return tab.modified ? `${name}•` : name;
+    },
+    get activeTab() {
+      return activeTab() ?? null;
     },
 
     setContent(newContent: string) {
-      content = newContent;
-      modified = true;
+      const tab = activeTab();
+      if (!tab) return;
+      tab.content = newContent;
+      tab.modified = true;
     },
 
     markClean() {
-      modified = false;
+      const tab = activeTab();
+      if (tab) tab.modified = false;
+    },
+
+    setEncoding(enc: string) {
+      const tab = activeTab();
+      if (tab) tab.encoding = enc;
     },
 
     async open(filePath: string) {
       try {
+        // Focus an existing clean tab for this path
+        const existing = tabs.find((t) => t.path === filePath && !t.modified);
+        if (existing) {
+          activeTabId = existing.id;
+          return;
+        }
+
         const { invoke } = await import('@tauri-apps/api/core');
-        const result = await invoke<{ path: string; content: string; encoding: string }>('file_open', { path: filePath });
-        content = result.content;
-        path = result.path;
-        encoding = result.encoding;
-        modified = false;
-        
+        const result = await invoke<{ path: string; content: string; encoding: string }>('file_open', {
+          path: filePath,
+        });
+        const tab = newTab();
+        tab.path = result.path;
+        tab.content = result.content;
+        tab.encoding = result.encoding;
+        tab.modified = false;
+        tabs = [...tabs, tab];
+        activeTabId = tab.id;
+
         // Add to recent files
         try {
           await invoke('recent_add', { path: filePath });
@@ -54,17 +101,24 @@ function createDocumentStore() {
     },
 
     async save() {
-      if (!path) return this.saveAs();
+      const tab = activeTab();
+      if (!tab) return;
+      if (!tab.path) {
+        await this.saveAs();
+        return;
+      }
       try {
         const { invoke } = await import('@tauri-apps/api/core');
-        await invoke('file_save', { path, content, encoding });
-        modified = false;
+        await invoke('file_save', { path: tab.path, content: tab.content, encoding: tab.encoding });
+        tab.modified = false;
       } catch (err) {
         throw new Error(`Failed to save file: ${err}`);
       }
     },
 
     async saveAs() {
+      const tab = activeTab();
+      if (!tab) return;
       try {
         const { save } = await import('@tauri-apps/plugin-dialog');
         const selected = await save({
@@ -72,16 +126,16 @@ function createDocumentStore() {
             { name: 'Markdown', extensions: ['md', 'markdown'] },
             { name: 'All Files', extensions: ['*'] },
           ],
-          defaultPath: path || 'untitled.md',
+          defaultPath: tab.path || 'untitled.md',
         });
-        
+
         if (!selected) return;
-        
+
         const { invoke } = await import('@tauri-apps/api/core');
-        await invoke('file_save', { path: selected, content, encoding });
-        path = selected;
-        modified = false;
-        
+        await invoke('file_save', { path: selected, content: tab.content, encoding: tab.encoding });
+        tab.path = selected;
+        tab.modified = false;
+
         // Add to recent files
         try {
           await invoke('recent_add', { path: selected });
@@ -94,19 +148,58 @@ function createDocumentStore() {
     },
 
     async newFile() {
-      if (modified) {
-        const shouldSave = confirm('You have unsaved changes. Save before creating new file?');
+      if (activeTab()?.modified) {
+        const shouldSave = confirm('You have unsaved changes. Save before creating a new file?');
         if (shouldSave) {
           await this.save();
         }
       }
-      content = '';
-      path = null;
-      modified = false;
+      const tab = newTab();
+      tabs = [...tabs, tab];
+      activeTabId = tab.id;
     },
 
-    setEncoding(enc: string) {
-      encoding = enc;
+    closeTab(id?: string) {
+      const tid = id ?? activeTabId;
+      if (!tid) return;
+      const idx = tabs.findIndex((t) => t.id === tid);
+      const tab = tabs[idx];
+      if (tab?.modified) {
+        const ok = confirm('Save unsaved changes before closing this tab?');
+        if (!ok) return;
+        // Best-effort save; if it fails, still close only when saved
+        this.save().catch(() => {
+          // ignore
+        });
+        return;
+      }
+      const remaining = tabs.filter((t) => t.id !== tid);
+      tabs = remaining;
+      if (activeTabId === tid) {
+        const next = remaining[Math.min(idx, remaining.length - 1)];
+        activeTabId = next ? next.id : null;
+      }
+    },
+
+    setActiveTab(id: string) {
+      if (tabs.some((t) => t.id === id)) activeTabId = id;
+    },
+
+    // Tab-aware helpers for the file watcher
+    getTabByPath(path: string): Tab | undefined {
+      return tabs.find((t) => t.path === path);
+    },
+
+    updateTabContent(path: string, content: string) {
+      const tab = tabs.find((t) => t.path === path);
+      if (tab) {
+        tab.content = content;
+        tab.modified = false;
+      }
+    },
+
+    isTabModified(path: string): boolean {
+      return this.getTabByPath(path)?.modified ?? false;
     },
   };
 }

@@ -26,8 +26,14 @@ export async function initFileWatcher(): Promise<void> {
         return;
       }
 
-      documentStore.setContent(result.content);
-      documentStore.markClean();
+      const activePath = documentStore.path;
+      if (activePath === changedPath) {
+        documentStore.setContent(result.content);
+        documentStore.markClean();
+      } else {
+        // Background tab: reload silently without touching the active view
+        documentStore.updateTabContent(changedPath, result.content);
+      }
     } catch (err) {
       console.error('Failed to reload file after external change:', err);
     }
