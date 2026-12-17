@@ -361,6 +361,29 @@
     padding: 0;
   }
 
+  :global(.code-copy-btn) {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 8px;
+    background: var(--button-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  :global(.viewer pre:hover .code-copy-btn) {
+    opacity: 1;
+  }
+
+  :global(.code-copy-btn:hover) {
+    background: var(--button-hover);
+  }
+
   :global(.viewer blockquote) {
     border-left: 4px solid var(--border);
     padding-left: 16px;

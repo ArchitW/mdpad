@@ -21,6 +21,16 @@ export async function checkSpelling(text: string, language: string): Promise<Spe
   }
 }
 
+export async function spellcheckSuggest(word: string, language: string): Promise<string[]> {
+  try {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return await invoke<string[]>('spellcheck_suggest', { word, language });
+  } catch (err) {
+    console.error('Spellcheck suggest failed:', err);
+    return [];
+  }
+}
+
 export async function addToDictionary(word: string, language: string): Promise<void> {
   try {
     const { invoke } = await import('@tauri-apps/api/core');

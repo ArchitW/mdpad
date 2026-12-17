@@ -350,6 +350,24 @@ async fn spellcheck_add_word(word: String, language: String, state: State<'_, Ap
 }
 
 #[tauri::command]
+async fn spellcheck_suggest(word: String, language: String, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let word = word.trim();
+    if word.is_empty() {
+        return Ok(Vec::new());
+    }
+    let dict = get_dictionary(&state, &language)?;
+    if dict.check_word(word) {
+        return Ok(Vec::new());
+    }
+    let suggestions: Vec<String> = dict
+        .entry(word)
+        .suggest()
+        .map(|v| v.into_iter().take(SUGGESTION_LIMIT).map(String::from).collect())
+        .unwrap_or_default();
+    Ok(suggestions)
+}
+
+#[tauri::command]
 async fn spellcheck_dictionaries() -> Result<Vec<String>, String> {
     // Check for available hunspell dictionaries
     let dict_dir = Path::new("/usr/share/hunspell");
@@ -495,6 +513,7 @@ pub fn run() {
             cli_args,
             spellcheck_check,
             spellcheck_add_word,
+            spellcheck_suggest,
             spellcheck_dictionaries,
             recent_get,
             recent_add,

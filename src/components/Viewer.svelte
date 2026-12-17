@@ -5,8 +5,10 @@
   import { documentStore } from '../stores/documentStore';
   import { searchStore } from '../stores/searchStore';
   import { highlightMatches, clearHighlights } from '../lib/domHighlight';
+  import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
 
   let viewerEl = $state<HTMLElement | undefined>(undefined);
+  let contextMenu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
 
   let html = $derived(renderMarkdown(documentStore.content, settingsStore.settings.markdown));
 
@@ -50,12 +52,86 @@
       }
     }
   }
+
+  async function copyText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  }
+
+  function handleContextMenu(e: MouseEvent) {
+    const target = e.target as HTMLElement;
+    const link = target.closest('a');
+    const img = target.closest('img');
+    const pre = target.closest('pre');
+    const selection = window.getSelection()?.toString() ?? '';
+
+    const items: MenuItem[] = [];
+    if (link) {
+      items.push({
+        label: 'Copy link address',
+        action: () => void copyText(link.href),
+      });
+    }
+    if (img) {
+      items.push({
+        label: 'Copy image address',
+        action: () => void copyText(img.src),
+      });
+    }
+    if (pre) {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      items.push({
+        label: 'Copy code block',
+        action: () => void copyText(code),
+      });
+    }
+    if (selection) {
+      items.push({
+        label: 'Copy',
+        action: () => void copyText(selection),
+      });
+    }
+    if (items.length === 0) return;
+    contextMenu = { x: e.clientX, y: e.clientY, items };
+  }
+
+  function addCodeBlockCopyButtons(root: HTMLElement) {
+    root.querySelectorAll('pre').forEach((pre) => {
+      if (pre.querySelector('.code-copy-btn')) return;
+      pre.style.position = 'relative';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-copy-btn';
+      btn.title = 'Copy code block';
+      btn.textContent = '⧉';
+      btn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+        await copyText(code);
+        btn.textContent = '✓';
+        setTimeout(() => {
+          btn.textContent = '⧉';
+        }, 1000);
+      });
+      pre.appendChild(btn);
+    });
+  }
+
+  $effect(() => {
+    if (!viewerEl) return;
+    void html;
+    addCodeBlockCopyButtons(viewerEl);
+  });
 </script>
 
 <div
   class="viewer"
   bind:this={viewerEl}
   onclick={handleClick}
+  oncontextmenu={handleContextMenu}
   onkeydown={(e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       handleClick(e as unknown as MouseEvent);
@@ -66,3 +142,7 @@
 >
   {@html html}
 </div>
+
+{#if contextMenu}
+  <ContextMenu x={contextMenu.x} y={contextMenu.y} items={contextMenu.items} onClose={() => (contextMenu = null)} />
+{/if}

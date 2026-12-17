@@ -7,12 +7,14 @@
   import { Decoration, type DecorationSet } from '@codemirror/view';
   import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
   import { highlightSelectionMatches } from '@codemirror/search';
-  import { history } from '@codemirror/commands';
+  import { history, selectAll } from '@codemirror/commands';
   import { autocompletion } from '@codemirror/autocomplete';
   import { settingsStore } from '../stores/settingsStore';
   import { documentStore } from '../stores/documentStore';
-  import { setEditorView } from '../lib/editorRegistry';
-  import { checkSpelling, type SpellError } from '../lib/spellcheck';
+  import { searchStore } from '../stores/searchStore';
+  import { setEditorView, getEditorView } from '../lib/editorRegistry';
+  import { checkSpelling, spellcheckSuggest, type SpellError } from '../lib/spellcheck';
+  import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
 
   let editorDiv: HTMLDivElement;
   let view = $state<EditorView | null>(null);
@@ -150,6 +152,89 @@
       });
     }
   });
+
+  type ContextMenuState = { x: number; y: number; items: MenuItem[] } | null;
+  let contextMenu = $state<ContextMenuState>(null);
+
+  function wordAtCursor(v: EditorView): { word: string; from: number; to: number } | null {
+    const pos = v.state.selection.main.head;
+    const line = v.state.doc.lineAt(pos);
+    const col = pos - line.from;
+    const before = line.text.slice(0, col);
+    const after = line.text.slice(col);
+    const mBefore = before.match(/([\w'-]*)$/);
+    const mAfter = after.match(/^([\w'-]*)/);
+    const word = (mBefore?.[1] ?? '') + (mAfter?.[1] ?? '');
+    if (!word) return null;
+    return {
+      word,
+      from: line.from + col - (mBefore?.[1]?.length ?? 0),
+      to: line.from + col + (mAfter?.[1]?.length ?? 0),
+    };
+  }
+
+  async function copySelection(v: EditorView): Promise<void> {
+    const sel = v.state.selection.main;
+    if (sel.empty) return;
+    try {
+      await navigator.clipboard.writeText(v.state.sliceDoc(sel.from, sel.to));
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  }
+
+  async function cutSelection(v: EditorView): Promise<void> {
+    const sel = v.state.selection.main;
+    if (sel.empty) return;
+    try {
+      await navigator.clipboard.writeText(v.state.sliceDoc(sel.from, sel.to));
+    } catch (err) {
+      console.error('Cut copy failed:', err);
+    }
+    v.dispatch({ changes: { from: sel.from, to: sel.to, insert: '' } });
+  }
+
+  async function pasteAt(v: EditorView): Promise<void> {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        const sel = v.state.selection.main;
+        v.dispatch({ changes: { from: sel.from, to: sel.to, insert: text } });
+      }
+    } catch (err) {
+      console.error('Paste failed:', err);
+    }
+  }
+
+  async function handleContextMenu(e: MouseEvent) {
+    const v = getEditorView();
+    if (!v) return;
+    const items: MenuItem[] = [
+      { label: 'Cut', action: () => void cutSelection(v) },
+      { label: 'Copy', action: () => void copySelection(v) },
+      { label: 'Paste', action: () => void pasteAt(v) },
+      { label: 'Select All', action: () => selectAll(v), separatorBefore: true },
+      { label: 'Find…', action: () => searchStore.open(), separatorBefore: true },
+    ];
+    const word = wordAtCursor(v);
+    if (word && settingsStore.settings.spellcheck.enabled) {
+      const suggestions = await spellcheckSuggest(word.word, settingsStore.settings.spellcheck.language);
+      if (suggestions.length > 0) {
+        items.push({ label: `Spelling: ${word.word}`, action: () => {}, separatorBefore: true });
+        for (const s of suggestions) {
+          items.push({
+            label: s,
+            action: () => v.dispatch({ changes: { from: word.from, to: word.to, insert: s } }),
+          });
+        }
+      }
+    }
+    contextMenu = { x: e.clientX, y: e.clientY, items };
+  }
 </script>
 
-<div bind:this={editorDiv} class="editor-container"></div>
+<div bind:this={editorDiv} class="editor-container" oncontextmenu={handleContextMenu}></div>
+
+{#if contextMenu}
+  <ContextMenu x={contextMenu.x} y={contextMenu.y} items={contextMenu.items} onClose={() => (contextMenu = null)} />
+{/if}
