@@ -5,6 +5,27 @@
   import { searchStore } from '../stores/searchStore';
   import { openFileDialog, saveFileDialog } from '../lib/files';
 
+  let recentFiles = $state<string[]>([]);
+  let recentOpen = $state(false);
+
+  async function loadRecent() {
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      recentFiles = await invoke<string[]>('recent_get');
+    } catch {
+      recentFiles = [];
+    }
+  }
+
+  async function openRecent(path: string) {
+    recentOpen = false;
+    try {
+      await documentStore.open(path);
+    } catch (err) {
+      console.error('Failed to open recent file:', err);
+    }
+  }
+
   async function handleOpen() {
     const path = await openFileDialog();
     if (path) {
@@ -48,12 +69,30 @@
 
   const viewMode = $derived(uiStore.viewMode);
   const saveDisabled = $derived(!documentStore.modified && !!documentStore.path);
+
+  $effect(() => {
+    if (recentOpen) loadRecent();
+  });
 </script>
 
 <div class="toolbar">
   <div class="toolbar-group">
     <button onclick={handleNew} title="New (Ctrl+N)">📄 New</button>
     <button onclick={handleOpen} title="Open (Ctrl+O)">📂 Open</button>
+    {#if recentFiles.length > 0}
+      <div class="recent-menu">
+        <button onclick={() => (recentOpen = !recentOpen)} title="Recent files">🕘 Recent</button>
+        {#if recentOpen}
+          <div class="recent-dropdown" role="menu">
+            {#each recentFiles as file (file)}
+              <button role="menuitem" onclick={() => openRecent(file)} title={file}>
+                {file.split('/').pop()}
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
     <button onclick={handleSave} title="Save (Ctrl+S)" disabled={saveDisabled}>
       💾 Save{documentStore.modified ? '*' : ''}
     </button>
@@ -92,3 +131,44 @@
     <button onclick={handleSettings} title="Settings (Ctrl+,)">⚙️ Settings</button>
   </div>
 </div>
+
+<style>
+  .recent-menu {
+    position: relative;
+  }
+
+  .recent-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 50;
+    min-width: 240px;
+    max-height: 300px;
+    overflow-y: auto;
+    background: var(--dropdown-bg);
+    border: 1px solid var(--dropdown-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+    padding: 4px;
+  }
+
+  .recent-dropdown button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .recent-dropdown button:hover {
+    background: var(--dropdown-hover);
+  }
+</style>
