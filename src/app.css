@@ -97,6 +97,16 @@ body {
   padding: 16px 20px;
 }
 
+.cm-spell-error {
+  text-decoration: underline wavy #dc2626;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+[data-theme='dark'] .cm-spell-error {
+  text-decoration-color: #f87171;
+}
+
 .cm-editor .cm-line {
   padding: 0;
 }

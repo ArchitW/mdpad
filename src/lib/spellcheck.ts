@@ -11,19 +11,10 @@ export interface SpellcheckInfo {
   dictPath: string;
 }
 
-let spellcheckCache: Map<string, SpellError[]> = new Map();
-
 export async function checkSpelling(text: string, language: string): Promise<SpellError[]> {
-  const cacheKey = `${language}:${text.slice(0, 100)}`;
-  if (spellcheckCache.has(cacheKey)) {
-    return spellcheckCache.get(cacheKey)!;
-  }
-
   try {
     const { invoke } = await import('@tauri-apps/api/core');
-    const errors = await invoke<SpellError[]>('spellcheck_check', { text, language });
-    spellcheckCache.set(cacheKey, errors);
-    return errors;
+    return await invoke<SpellError[]>('spellcheck_check', { text, language });
   } catch (err) {
     console.error('Spellcheck failed:', err);
     return [];
@@ -34,7 +25,6 @@ export async function addToDictionary(word: string, language: string): Promise<v
   try {
     const { invoke } = await import('@tauri-apps/api/core');
     await invoke('spellcheck_add_word', { word, language });
-    spellcheckCache.clear();
   } catch (err) {
     console.error('Failed to add word to dictionary:', err);
   }
@@ -51,5 +41,5 @@ export async function getAvailableDictionaries(): Promise<string[]> {
 }
 
 export function clearCache() {
-  spellcheckCache.clear();
+  // No cache in use
 }

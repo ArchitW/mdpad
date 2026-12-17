@@ -1,9 +1,11 @@
 // src-tauri/src/lib.rs
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, State};
+use zspell::Dictionary;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Settings {
@@ -131,6 +133,7 @@ pub struct CliArgsResult {
 pub struct AppState {
     pub cli_args: Mutex<CliArgsResult>,
     pub config_cache: Mutex<Option<Settings>>,
+    pub dict_cache: Mutex<HashMap<String, Dictionary>>,
 }
 
 fn get_config_path() -> Result<PathBuf> {
@@ -222,16 +225,127 @@ async fn cli_args(state: State<'_, AppState>) -> Result<CliArgsResult, String> {
     Ok(args.clone())
 }
 
-#[tauri::command]
-async fn spellcheck_check(_text: String, _language: String) -> Result<Vec<SpellError>, String> {
-    // Placeholder implementation - will integrate with Hunspell
-    // For now, return empty (no errors)
-    Ok(vec![])
+fn personal_dict_path(language: &str) -> PathBuf {
+    let dir = dirs::config_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("mdpad");
+    dir.join(format!("personal_{}", language))
+}
+
+fn load_dictionary(language: &str) -> Result<Dictionary, String> {
+    let dict_dir = Path::new("/usr/share/hunspell");
+    let aff_path = dict_dir.join(format!("{}.aff", language));
+    let dic_path = dict_dir.join(format!("{}.dic", language));
+    let aff = std::fs::read_to_string(&aff_path)
+        .map_err(|_| format!("No affix file for language {} at {:?}", language, aff_path))?;
+    let dic = std::fs::read_to_string(&dic_path)
+        .map_err(|_| format!("No dictionary file for language {} at {:?}", language, dic_path))?;
+    let personal_path = personal_dict_path(language);
+    let personal = std::fs::read_to_string(&personal_path).unwrap_or_default();
+
+    zspell::DictBuilder::new()
+        .config_str(&aff)
+        .dict_str(&dic)
+        .personal_str(&personal)
+        .build()
+        .map_err(|e| format!("Failed to parse dictionary {}: {}", language, e))
+}
+
+fn get_dictionary(state: &State<'_, AppState>, language: &str) -> Result<Dictionary, String> {
+    let mut cache = state.dict_cache.lock().map_err(|e| e.to_string())?;
+    if let Some(dict) = cache.get(language) {
+        return Ok(dict.clone());
+    }
+    let dict = load_dictionary(language)?;
+    cache.insert(language.to_string(), dict.clone());
+    Ok(dict)
+}
+
+fn tokenize_words(text: &str) -> Vec<(usize, &str)> {
+    let mut tokens: Vec<(usize, &str)> = Vec::new();
+    let mut start: Option<usize> = None;
+    let mut prev_alnum = false;
+
+    for (i, ch) in text.char_indices() {
+        let alnum = ch.is_alphanumeric();
+        let joining_apostrophe = (ch == '\'' || ch == '\u{2019}') && prev_alnum;
+        if alnum || joining_apostrophe {
+            if start.is_none() && alnum {
+                start = Some(i);
+            }
+        } else if let Some(s) = start {
+            tokens.push((s, &text[s..i]));
+            start = None;
+        }
+        prev_alnum = alnum;
+    }
+    if let Some(s) = start {
+        tokens.push((s, &text[s..]));
+    }
+    tokens
+}
+
+const SPELLCHECK_ERROR_LIMIT: usize = 200;
+const SUGGESTION_LIMIT: usize = 5;
+
+fn collect_spell_errors(dict: &Dictionary, text: &str) -> Vec<SpellError> {
+    let mut errors: Vec<SpellError> = Vec::new();
+    for (byte_start, word) in tokenize_words(text) {
+        if word.chars().all(|c| c.is_numeric()) {
+            continue;
+        }
+        if dict.check_word(word) {
+            continue;
+        }
+        let utf16_start: usize = text[..byte_start].chars().map(|c| c.len_utf16()).sum();
+        let word_utf16_len: usize = word.chars().map(|c| c.len_utf16()).sum();
+        let suggestions: Vec<String> = dict
+            .entry(word)
+            .suggest()
+            .map(|v| v.into_iter().take(SUGGESTION_LIMIT).map(String::from).collect())
+            .unwrap_or_default();
+        errors.push(SpellError {
+            word: word.to_string(),
+            start: utf16_start,
+            end: utf16_start + word_utf16_len,
+            suggestions,
+        });
+        if errors.len() >= SPELLCHECK_ERROR_LIMIT {
+            break;
+        }
+    }
+    errors
 }
 
 #[tauri::command]
-async fn spellcheck_add_word(_word: String, _language: String) -> Result<(), String> {
-    // Placeholder - will add to personal dictionary
+async fn spellcheck_check(text: String, language: String, state: State<'_, AppState>) -> Result<Vec<SpellError>, String> {
+    let dict = get_dictionary(&state, &language)?;
+    Ok(collect_spell_errors(&dict, &text))
+}
+
+#[tauri::command]
+async fn spellcheck_add_word(word: String, language: String, state: State<'_, AppState>) -> Result<(), String> {
+    let word = word.trim();
+    if word.is_empty() {
+        return Ok(());
+    }
+    let path = personal_dict_path(&language);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let mut content = std::fs::read_to_string(&path).unwrap_or_default();
+    if !content.is_empty() && !content.ends_with('\n') {
+        content.push('\n');
+    }
+    content.push_str(word);
+    content.push('\n');
+    std::fs::write(&path, content).map_err(|e| e.to_string())?;
+
+    state
+        .dict_cache
+        .lock()
+        .map_err(|e| e.to_string())?
+        .remove(&language);
     Ok(())
 }
 
@@ -352,6 +466,7 @@ pub fn run() {
     let state = AppState {
         cli_args: Mutex::new(parsed_args),
         config_cache: Mutex::new(None),
+        dict_cache: Mutex::new(HashMap::new()),
     };
     
     tauri::Builder::default()
@@ -386,4 +501,63 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn load_en_us() -> Dictionary {
+        let aff = std::fs::read_to_string("/usr/share/hunspell/en_US.aff")
+            .expect("en_US.aff not found; install hunspell-en-us");
+        let dic = std::fs::read_to_string("/usr/share/hunspell/en_US.dic")
+            .expect("en_US.dic not found; install hunspell-en-us");
+        zspell::DictBuilder::new()
+            .config_str(&aff)
+            .dict_str(&dic)
+            .build()
+            .expect("failed to build dictionary")
+    }
+
+    #[test]
+    fn tokenize_keeps_contractions_and_splits_hyphens() {
+        let tokens = tokenize_words("don't well-known isn’t 42");
+        let words: Vec<&str> = tokens.iter().map(|(_, w)| *w).collect();
+        assert_eq!(words, vec!["don't", "well", "known", "isn’t", "42"]);
+    }
+
+    #[test]
+    fn tokenize_word_boundary_positions() {
+        let tokens = tokenize_words("hello teh world");
+        assert_eq!(tokens[0], (0, "hello"));
+        assert_eq!(tokens[1], (6, "teh"));
+        assert_eq!(tokens[2], (10, "world"));
+    }
+
+    #[test]
+    fn check_dictionary_real_en_us() {
+        let dict = load_en_us();
+        assert!(dict.check_word("don't"));
+        assert!(dict.check_word("running"));
+        assert!(dict.check_word("hello"));
+        assert!(!dict.check_word("teh"));
+        assert!(!dict.check_word("missspelled"));
+    }
+
+    #[test]
+    fn collect_errors_positions_are_utf16() {
+        let dict = load_en_us();
+        let errors = collect_spell_errors(&dict, "😀 teh");
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].word, "teh");
+        assert_eq!(errors[0].start, 3);
+        assert_eq!(errors[0].end, 6);
+        assert!(!errors[0].suggestions.is_empty());
+    }
+
+    #[test]
+    fn numbers_are_skipped() {
+        let dict = load_en_us();
+        let errors = collect_spell_errors(&dict, "42 2026 100%");
+        assert!(errors.is_empty());
+    }
 }
