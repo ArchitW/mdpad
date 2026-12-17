@@ -4,6 +4,24 @@
   import { documentStore } from '../stores/documentStore';
   import { searchStore } from '../stores/searchStore';
   import { openFileDialog, saveFileDialog } from '../lib/files';
+  import {
+    FilePlus,
+    FolderOpen,
+    Clock,
+    Save,
+    Save as SaveIcon,
+    FileText,
+    Eye,
+    Columns,
+    Search,
+    Download,
+    Globe,
+    FileDown,
+    Moon,
+    Sun,
+    Monitor,
+    Settings,
+  } from 'lucide-svelte';
 
   let recentFiles = $state<string[]>([]);
   let recentOpen = $state(false);
@@ -106,11 +124,11 @@
 
 <div class="toolbar">
   <div class="toolbar-group">
-    <button onclick={handleNew} title="New (Ctrl+N)">📄 New</button>
-    <button onclick={handleOpen} title="Open (Ctrl+O)">📂 Open</button>
+    <button onclick={handleNew} title="New (Ctrl+N)"><FilePlus size={16} /> New</button>
+    <button onclick={handleOpen} title="Open (Ctrl+O)"><FolderOpen size={16} /> Open</button>
     {#if recentFiles.length > 0}
       <div class="recent-menu">
-        <button onclick={() => (recentOpen = !recentOpen)} title="Recent files">🕘 Recent</button>
+        <button onclick={() => (recentOpen = !recentOpen)} title="Recent files"><Clock size={16} /> Recent</button>
         {#if recentOpen}
           <div class="recent-dropdown" role="menu">
             {#each recentFiles as file (file)}
@@ -122,10 +140,8 @@
         {/if}
       </div>
     {/if}
-    <button onclick={handleSave} title="Save (Ctrl+S)" disabled={saveDisabled}>
-      💾 Save{documentStore.modified ? '*' : ''}
-    </button>
-    <button onclick={handleSaveAs} title="Save As (Ctrl+Shift+S)">💾 Save As</button>
+    <button onclick={handleSave} title="Save (Ctrl+S)" disabled={saveDisabled}><Save size={16} /> Save{documentStore.modified ? '*' : ''}</button>
+    <button onclick={handleSaveAs} title="Save As (Ctrl+Shift+S)"><SaveIcon size={16} /> Save As</button>
   </div>
 
   <div class="toolbar-group view-switcher">
@@ -134,45 +150,88 @@
       onclick={() => setViewMode('editor')}
       title="Editor (Ctrl+1)"
     >
-      ✏️ Editor
+      <FileText size={16} /> Editor
     </button>
     <button
       class:active={viewMode === 'viewer'}
       onclick={() => setViewMode('viewer')}
       title="Viewer (Ctrl+2)"
     >
-      👁️ Viewer
+      <Eye size={16} /> Viewer
     </button>
     <button
       class:active={viewMode === 'split'}
       onclick={() => setViewMode('split')}
       title="Split (Ctrl+3)"
     >
-      ⊞ Split
+      <Columns size={16} /> Split
     </button>
   </div>
 
   <div class="toolbar-group">
-    <button onclick={handleSearch} title="Search (Ctrl+F)">🔍 Find</button>
+    <button onclick={handleSearch} title="Search (Ctrl+F)"><Search size={16} /> Find</button>
     <div class="export-menu">
-      <button onclick={() => (exportOpen = !exportOpen)} title="Export">⬇️ Export</button>
+      <button onclick={() => (exportOpen = !exportOpen)} title="Export"><Download size={16} /> Export</button>
       {#if exportOpen}
         <div class="export-dropdown" role="menu">
-          <button role="menuitem" onclick={() => exportHtml()}>🌐 Export as HTML</button>
-          <button role="menuitem" onclick={() => exportPdf()}>📄 Export as PDF</button>
+          <button role="menuitem" onclick={() => exportHtml()}><Globe size={16} /> Export as HTML</button>
+          <button role="menuitem" onclick={() => exportPdf()}><FileDown size={16} /> Export as PDF</button>
         </div>
       {/if}
     </div>
     <button onclick={toggleTheme} title="Toggle theme">
-      {uiStore.theme === 'dark' ? '🌙' : uiStore.theme === 'light' ? '☀️' : '💻'} Theme
+      {#if uiStore.theme === 'dark'}
+        <Moon size={16} />
+      {:else if uiStore.theme === 'light'}
+        <Sun size={16} />
+      {:else}
+        <Monitor size={16} />
+      {/if}
+      Theme
     </button>
-    <button onclick={handleSettings} title="Settings (Ctrl+,)">⚙️ Settings</button>
+    <button onclick={handleSettings} title="Settings (Ctrl+,)"><Settings size={16} /> Settings</button>
   </div>
 </div>
 
 <style>
   .recent-menu {
     position: relative;
+  }
+
+  .export-menu {
+    position: relative;
+  }
+
+  .export-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 50;
+    min-width: 200px;
+    background: var(--dropdown-bg);
+    border: 1px solid var(--dropdown-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+    padding: 4px;
+  }
+
+  .export-dropdown button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .export-dropdown button:hover {
+    background: var(--dropdown-hover);
   }
 
   .recent-dropdown {

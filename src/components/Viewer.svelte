@@ -106,14 +106,14 @@
       btn.type = 'button';
       btn.className = 'code-copy-btn';
       btn.title = 'Copy code block';
-      btn.textContent = '⧉';
+      btn.textContent = 'Copy';
       btn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
         const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
         await copyText(code);
-        btn.textContent = '✓';
+        btn.textContent = 'Copied';
         setTimeout(() => {
-          btn.textContent = '⧉';
+          btn.textContent = 'Copy';
         }, 1000);
       });
       pre.appendChild(btn);

@@ -26,7 +26,7 @@
 
   const spellLabel = $derived(
     settingsStore.settings.spellcheck.enabled
-      ? `${settingsStore.settings.spellcheck.language} ✓`
+      ? settingsStore.settings.spellcheck.language
       : 'Spellcheck off'
   );
 
