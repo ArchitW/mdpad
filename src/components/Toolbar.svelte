@@ -7,6 +7,35 @@
 
   let recentFiles = $state<string[]>([]);
   let recentOpen = $state(false);
+  let exportOpen = $state(false);
+
+  async function exportHtml() {
+    exportOpen = false;
+    try {
+      const { exportCurrentAsHtml } = await import('../lib/export');
+      const ok = await exportCurrentAsHtml();
+      if (!ok) {
+        alert('Export failed: no document to export.');
+      }
+    } catch (err) {
+      console.error('HTML export failed:', err);
+      alert('Export failed: ' + err);
+    }
+  }
+
+  async function exportPdf() {
+    exportOpen = false;
+    try {
+      const { exportCurrentAsPdf } = await import('../lib/export');
+      const ok = await exportCurrentAsPdf();
+      if (!ok) {
+        alert('Export failed: no document to export.');
+      }
+    } catch (err) {
+      console.error('PDF export failed:', err);
+      alert('Export failed: ' + err);
+    }
+  }
 
   async function loadRecent() {
     try {
@@ -125,6 +154,15 @@
 
   <div class="toolbar-group">
     <button onclick={handleSearch} title="Search (Ctrl+F)">🔍 Find</button>
+    <div class="export-menu">
+      <button onclick={() => (exportOpen = !exportOpen)} title="Export">⬇️ Export</button>
+      {#if exportOpen}
+        <div class="export-dropdown" role="menu">
+          <button role="menuitem" onclick={() => exportHtml()}>🌐 Export as HTML</button>
+          <button role="menuitem" onclick={() => exportPdf()}>📄 Export as PDF</button>
+        </div>
+      {/if}
+    </div>
     <button onclick={toggleTheme} title="Toggle theme">
       {uiStore.theme === 'dark' ? '🌙' : uiStore.theme === 'light' ? '☀️' : '💻'} Theme
     </button>
