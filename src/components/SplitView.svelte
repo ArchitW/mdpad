@@ -1,11 +1,55 @@
 // src/components/SplitView.svelte
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Editor from './Editor.svelte';
   import Viewer from './Viewer.svelte';
   import { uiStore } from '../stores/uiStore';
 
   let splitRatio = $state(50); // Percentage: 50% editor, 50% viewer
   let isDragging = $state(false);
+  let splitContainer = $state<HTMLDivElement | null>(null);
+
+  function getScrollRatio(el: HTMLElement): number {
+    const max = el.scrollHeight - el.clientHeight;
+    return max > 0 ? el.scrollTop / max : 0;
+  }
+
+  function setScrollRatio(el: HTMLElement, ratio: number): void {
+    const max = el.scrollHeight - el.clientHeight;
+    if (max > 0) el.scrollTop = ratio * max;
+  }
+
+  onMount(() => {
+    if (!splitContainer) return () => {};
+    const panel: HTMLDivElement = splitContainer;
+
+    function handleScroll(e: Event) {
+      if (uiStore.viewMode !== 'split') return;
+      const target = e.target as HTMLElement;
+      const editorScroller = panel.querySelector('.editor-panel .cm-scroller') as HTMLElement | null;
+      const viewerPanel = panel.querySelector('.viewer-panel') as HTMLElement | null;
+      if (!editorScroller || !viewerPanel || editorScroller === viewerPanel) return;
+
+      if (target === editorScroller) {
+        const editorRatio = getScrollRatio(editorScroller);
+        const viewerRatio = getScrollRatio(viewerPanel);
+        if (Math.abs(editorRatio - viewerRatio) > 0.005) {
+          setScrollRatio(viewerPanel, editorRatio);
+        }
+      } else if (target === viewerPanel) {
+        const editorRatio = getScrollRatio(editorScroller);
+        const viewerRatio = getScrollRatio(viewerPanel);
+        if (Math.abs(editorRatio - viewerRatio) > 0.005) {
+          setScrollRatio(editorScroller, viewerRatio);
+        }
+      }
+    }
+
+    panel.addEventListener('scroll', handleScroll, true);
+    return () => {
+      panel.removeEventListener('scroll', handleScroll, true);
+    };
+  });
 
   function handleMouseMove(e: MouseEvent) {
     if (!isDragging) return;
@@ -30,7 +74,7 @@
   }
 </script>
 
-<div class="split-container">
+<div bind:this={splitContainer} class="split-container">
   {#if uiStore.viewMode === 'editor' || uiStore.viewMode === 'split'}
     <div
       class="split-panel editor-panel"
