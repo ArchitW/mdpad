@@ -1,6 +1,6 @@
 // src/components/Viewer.svelte
 <script lang="ts">
-  import { renderMarkdown } from '../lib/markdown';
+  import { renderMarkdown, renderMermaid } from '../lib/markdown';
   import { settingsStore } from '../stores/settingsStore';
   import { documentStore } from '../stores/documentStore';
   import { searchStore } from '../stores/searchStore';
@@ -124,6 +124,28 @@
     if (!viewerEl) return;
     void html;
     addCodeBlockCopyButtons(viewerEl);
+  });
+
+  async function renderMermaidBlocks(root: HTMLElement) {
+    const blocks = root.querySelectorAll('.mermaid');
+    for (const block of blocks) {
+      if (block.querySelector('svg')) continue;
+      const source = block.textContent ?? '';
+      if (!source.trim()) continue;
+      const svg = await renderMermaid(source);
+      if (svg) {
+        block.innerHTML = svg;
+      } else {
+        block.classList.add('mermaid-error');
+        block.textContent = 'Unable to render diagram';
+      }
+    }
+  }
+
+  $effect(() => {
+    if (!viewerEl) return;
+    void html;
+    void renderMermaidBlocks(viewerEl);
   });
 </script>
 

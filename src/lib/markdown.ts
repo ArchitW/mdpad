@@ -5,9 +5,33 @@ import markdownItFootnote from 'markdown-it-footnote';
 import markdownItTaskLists from 'markdown-it-task-lists';
 import hljs from 'highlight.js';
 import DOMPurify from 'dompurify';
+import mermaid from 'mermaid';
 import type { MarkdownSettings } from './settings';
 
 let markdownRenderer: MarkdownIt | null = null;
+
+let mermaidInitialized = false;
+
+async function ensureMermaid(): Promise<void> {
+  if (mermaidInitialized) return;
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+  });
+  mermaidInitialized = true;
+}
+
+// Render mermaid source to SVG. Returns null on failure.
+export async function renderMermaid(source: string): Promise<string | null> {
+  try {
+    await ensureMermaid();
+    const { svg } = await mermaid.render('mermaid-graph-' + Math.random().toString(36).slice(2), source);
+    return svg;
+  } catch (err) {
+    console.error('Mermaid render failed:', err);
+    return null;
+  }
+}
 
 function createRenderer(settings: MarkdownSettings): MarkdownIt {
   const md = MarkdownIt({
@@ -39,6 +63,33 @@ function createRenderer(settings: MarkdownSettings): MarkdownIt {
 
   if (settings.enableGfm) {
     md.use(markdownItTaskLists, { enabled: true, label: true, labelAfter: true });
+  }
+
+  if (settings.enableMermaid) {
+    md.core.ruler.before('block', 'mermaid_fence', (state) => {
+      const tokens = state.tokens;
+      for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i];
+        if (token.type !== 'fence') continue;
+        const lang = (token.info || '').trim().toLowerCase();
+        if (lang !== 'mermaid' && lang !== 'mmd') continue;
+        token.type = 'mermaid_block';
+        token.tag = '';
+        token.attrs = null;
+        token.info = '';
+        token.content = token.content.replace(/\n$/, '');
+        token.children = null;
+      }
+    });
+
+    md.renderer.rules.mermaid_block = (tokens, idx) => {
+      const content = tokens[idx].content;
+      const escaped = content
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      return `<div class="mermaid">${escaped}</div>`;
+    };
   }
 
   return md;

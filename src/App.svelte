@@ -415,6 +415,23 @@
     padding: 0;
   }
 
+  :global(.viewer .mermaid) {
+    text-align: center;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+
+  :global(.viewer .mermaid svg) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :global(.viewer .mermaid-error) {
+    color: var(--error);
+    font-family: monospace;
+    white-space: pre-wrap;
+  }
+
   :global(.code-copy-btn) {
     position: absolute;
     top: 8px;
