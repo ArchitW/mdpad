@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{Emitter, State};
 use zspell::Dictionary;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -263,12 +263,6 @@ async fn file_watch_stop(state: State<'_, AppState>) -> Result<(), String> {
         drop(watcher);
     }
     Ok(())
-}
-
-#[tauri::command]
-async fn file_save_as(content: String, encoding: String, app: AppHandle) -> Result<String, String> {
-    // This command is kept for compatibility but the frontend should use the dialog plugin directly
-    Err("Use frontend dialog plugin".to_string())
 }
 
 #[tauri::command]
@@ -566,7 +560,6 @@ pub fn run() {
             config_set,
             file_open,
             file_save,
-            file_save_as,
             file_exists,
             file_watch_start,
             file_watch_stop,
