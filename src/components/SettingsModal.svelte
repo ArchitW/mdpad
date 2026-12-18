@@ -7,6 +7,31 @@
 
   let availableLanguages: string[] = $state(['en_US']);
 
+  const UI_FONT_FAMILIES = [
+    'system-ui',
+    'sans-serif',
+    'serif',
+    'monospace',
+    'ui-monospace',
+    'Segoe UI',
+    'Helvetica Neue',
+    'Georgia',
+  ];
+
+  const EDITOR_FONT_FAMILIES = [
+    'monospace',
+    "'Cascadia Code'",
+    "'Fira Code'",
+    "'JetBrains Mono'",
+    'Consolas',
+    'Courier New',
+  ];
+
+  function fontOptions(current: string, common: string[]): string[] {
+    return [current, ...common.filter((f) => f !== current)];
+  }
+
+
   onMount(async () => {
     availableLanguages = await getAvailableDictionaries();
   });
@@ -106,12 +131,15 @@
 
           <div class="setting-row">
             <label for="uiFont">UI Font Family</label>
-            <input
+            <select
               id="uiFont"
-              type="text"
               value={settingsStore.settings.ui.fontFamily}
-              oninput={(e) => updateUI('fontFamily', (e.target as HTMLInputElement).value)}
-            />
+              onchange={(e) => updateUI('fontFamily', (e.target as HTMLSelectElement).value)}
+            >
+              {#each fontOptions(settingsStore.settings.ui.fontFamily, UI_FONT_FAMILIES) as font}
+                <option value={font}>{font}</option>
+              {/each}
+            </select>
           </div>
 
           <div class="setting-row">
@@ -131,12 +159,15 @@
           <h3>Editor</h3>
           <div class="setting-row">
             <label for="editorFont">Editor Font Family</label>
-            <input
+            <select
               id="editorFont"
-              type="text"
               value={settingsStore.settings.editor.fontFamily}
-              oninput={(e) => updateEditor('fontFamily', (e.target as HTMLInputElement).value)}
-            />
+              onchange={(e) => updateEditor('fontFamily', (e.target as HTMLSelectElement).value)}
+            >
+              {#each fontOptions(settingsStore.settings.editor.fontFamily, EDITOR_FONT_FAMILIES) as font}
+                <option value={font}>{font}</option>
+              {/each}
+            </select>
           </div>
 
           <div class="setting-row">

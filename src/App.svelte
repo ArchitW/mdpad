@@ -140,6 +140,12 @@
       void watchCurrentFile();
     }
   });
+
+  $effect(() => {
+    const ui = settingsStore.settings.ui;
+    document.documentElement.style.setProperty('--ui-font-family', ui.fontFamily);
+    document.documentElement.style.setProperty('--ui-font-size', `${ui.fontSize}px`);
+  });
 </script>
 
 <div class="app">
