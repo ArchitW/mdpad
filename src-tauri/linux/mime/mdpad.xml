@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/markdown">
+    <comment>Markdown document</comment>
+    <glob pattern="*.md" weight="60"/>
+    <glob pattern="*.markdown" weight="60"/>
+    <glob pattern="*.mdown" weight="50"/>
+    <glob pattern="*.mkdn" weight="50"/>
+    <glob pattern="*.mkd" weight="50"/>
+    <icon-directory name="text-x-generic"/>
+  </mime-type>
+</mime-info>
