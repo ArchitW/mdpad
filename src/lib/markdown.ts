@@ -215,7 +215,7 @@ export function loadHighlightLanguage(lang: string): Promise<void> {
       return;
     }
     // Dynamically import language
-    import(`highlight.js/lib/languages/${lang}`)
+    /* @vite-ignore */ import(`highlight.js/lib/languages/${lang}`)
       .then((module) => {
         hljs.registerLanguage(lang, module.default);
         resolve();
