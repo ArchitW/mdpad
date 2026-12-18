@@ -87,7 +87,11 @@
       shortcutCleanup = setupGlobalShortcuts();
 
       // Enable drag-and-drop of markdown files
-      dragDropCleanup = (await setupDragAndDrop()) as () => void;
+      try {
+        dragDropCleanup = (await setupDragAndDrop()) as () => void;
+      } catch {
+        // Drag-and-drop not available in this environment
+      }
 
       // Initialize file watcher
       await initFileWatcher();
