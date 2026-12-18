@@ -175,7 +175,6 @@
   class="viewer"
   bind:this={viewerEl}
   aria-label="Preview"
-  bind:this={viewerEl}
   onclick={handleClick}
   oncontextmenu={handleContextMenu}
   onkeydown={(e) => {
