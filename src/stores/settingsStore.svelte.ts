@@ -3,7 +3,7 @@ import type { Settings } from '../lib/settings';
 
 const DEFAULT_SETTINGS: Settings = {
   viewMode: 'split',
-  theme: 'system',
+  theme: 'light',
   editor: {
     fontFamily: 'monospace',
     fontSize: 14,

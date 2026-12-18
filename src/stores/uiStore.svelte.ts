@@ -2,7 +2,7 @@
 import { settingsStore } from './settingsStore.svelte.ts';
 
 type ViewMode = 'editor' | 'viewer' | 'split';
-type Theme = 'light' | 'dark' | 'system';
+type Theme = 'light' | 'dark';
 
 function createUIStore() {
   let viewMode = $state<ViewMode>(settingsStore.settings.viewMode);
@@ -17,15 +17,7 @@ function createUIStore() {
     theme = settingsStore.settings.theme;
   }
 
-  const resolvedTheme = $derived.by(() => {
-    if (theme === 'system') {
-      if (typeof window !== 'undefined') {
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      return 'light';
-    }
-    return theme;
-  });
+  const resolvedTheme = $derived(theme);
 
   return {
     init,

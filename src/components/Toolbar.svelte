@@ -119,7 +119,7 @@
 
   function toggleTheme() {
     const current = uiStore.theme;
-    const next = current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light';
+    const next = current === 'light' ? 'dark' : 'light';
     uiStore.setTheme(next);
   }
 

@@ -12,16 +12,6 @@ export function initTheme() {
   // Apply initial theme
   applyTheme(uiStore.resolvedTheme);
 
-  // Listen for system theme changes
-  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-  const handleChange = (e: MediaQueryListEvent) => {
-    if (uiStore.theme === 'system') {
-      applyTheme(e.matches ? 'dark' : 'light');
-    }
-  };
-
-  mediaQuery.addEventListener('change', handleChange);
-
   // Watch for theme changes in uiStore
   let previousTheme = uiStore.resolvedTheme;
   const checkTheme = () => {
@@ -34,7 +24,6 @@ export function initTheme() {
   const rafId = requestAnimationFrame(checkTheme);
 
   return () => {
-    mediaQuery.removeEventListener('change', handleChange);
     cancelAnimationFrame(rafId);
   };
 }
