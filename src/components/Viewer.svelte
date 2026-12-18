@@ -5,12 +5,17 @@
   import { documentStore } from '../stores/documentStore';
   import { searchStore } from '../stores/searchStore';
   import { highlightMatches, clearHighlights } from '../lib/domHighlight';
+  import { setViewerElement } from '../lib/viewerRegistry';
   import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
 
   let viewerEl = $state<HTMLElement | undefined>(undefined);
   let contextMenu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
 
   let html = $derived(renderMarkdown(documentStore.content, settingsStore.settings.markdown));
+
+  $effect(() => {
+    setViewerElement(viewerEl ?? null);
+  });
 
   $effect(() => {
     if (!viewerEl) return;
@@ -168,6 +173,8 @@
 
 <div
   class="viewer"
+  bind:this={viewerEl}
+  aria-label="Preview"
   bind:this={viewerEl}
   onclick={handleClick}
   oncontextmenu={handleContextMenu}

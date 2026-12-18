@@ -20,6 +20,7 @@
     Moon,
     Sun,
     Monitor,
+    AlignLeft,
     Settings,
   } from 'lucide-svelte';
 
@@ -170,6 +171,14 @@
 
   <div class="toolbar-group">
     <button onclick={handleSearch} title="Search (Ctrl+F)"><Search size={16} /> Find</button>
+    <button
+      class:active={uiStore.showOutline}
+      onclick={() => uiStore.toggleOutline()}
+      title="Toggle outline"
+      aria-pressed={uiStore.showOutline}
+    >
+      <AlignLeft size={16} /> Outline
+    </button>
     <div class="export-menu">
       <button onclick={() => (exportOpen = !exportOpen)} title="Export"><Download size={16} /> Export</button>
       {#if exportOpen}

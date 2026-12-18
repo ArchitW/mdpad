@@ -1,4 +1,4 @@
-import type { EditorView } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 
 let current: EditorView | null = null;
 
@@ -23,4 +23,13 @@ export function getCursorPosition(): CursorPosition | null {
     line: line.number,
     column: pos - line.from + 1,
   };
+}
+
+export function scrollEditorToLine(lineNumber: number): void {
+  if (!current) return;
+  const line = current.state.doc.line(Math.min(Math.max(1, lineNumber), current.state.doc.lines));
+  current.dispatch({
+    effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
+    selection: { anchor: line.from },
+  });
 }

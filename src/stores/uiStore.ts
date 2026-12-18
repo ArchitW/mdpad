@@ -10,6 +10,7 @@ function createUIStore() {
   let fullscreen = $state(false);
   let searchOpen = $state(false);
   let settingsOpen = $state(false);
+  let showOutline = $state(false);
 
   // Initialize from settings
   let initialized = false;
@@ -51,6 +52,13 @@ function createUIStore() {
     },
     get settingsOpen() {
       return settingsOpen;
+    },
+    get showOutline() {
+      return showOutline;
+    },
+
+    toggleOutline() {
+      showOutline = !showOutline;
     },
 
     setViewMode(mode: ViewMode) {

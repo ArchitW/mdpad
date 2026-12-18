@@ -1,6 +1,7 @@
 // src/App.svelte
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { getCurrentWebview } from '@tauri-apps/api/webview';
   import Toolbar from './components/Toolbar.svelte';
   import StatusBar from './components/StatusBar.svelte';
   import SearchBar from './components/SearchBar.svelte';
@@ -8,6 +9,7 @@
   import SettingsModal from './components/SettingsModal.svelte';
   import TabBar from './components/TabBar.svelte';
   import FileConflictDialog from './components/FileConflictDialog.svelte';
+  import Outline from './components/Outline.svelte';
   import { settingsStore } from './stores/settingsStore';
   import { uiStore } from './stores/uiStore';
   import { documentStore } from './stores/documentStore';
@@ -17,8 +19,39 @@
 
   let themeCleanup: () => void = () => {};
   let shortcutCleanup: () => void = () => {};
+  let dragDropCleanup: () => void = () => {};
 
   let conflict = $state<{ path: string; diskContent: string } | null>(null);
+  let dragActive = $state(false);
+
+  const MARKDOWN_EXT = /\.(md|markdown|mdown|mkdn|mkd)$/i;
+
+  async function openDroppedFiles(paths: string[]) {
+    const markdown = paths.filter((p) => MARKDOWN_EXT.test(p));
+    if (markdown.length === 0) return;
+    for (const path of markdown) {
+      try {
+        await documentStore.open(path);
+      } catch (err) {
+        console.error(`Failed to open dropped file ${path}:`, err);
+      }
+    }
+    await watchCurrentFile();
+  }
+
+  async function setupDragAndDrop(): Promise<() => void> {
+    const unlisten = await getCurrentWebview().onDragDropEvent((event) => {
+      if (event.payload.type === 'enter' || event.payload.type === 'over') {
+        dragActive = true;
+      } else if (event.payload.type === 'drop') {
+        dragActive = false;
+        void openDroppedFiles(event.payload.paths);
+      } else if (event.payload.type === 'leave') {
+        dragActive = false;
+      }
+    });
+    return unlisten;
+  }
 
   async function reloadFromDisk() {
     if (!conflict) return;
@@ -53,6 +86,9 @@
       // Setup keyboard shortcuts
       shortcutCleanup = setupGlobalShortcuts();
 
+      // Enable drag-and-drop of markdown files
+      dragDropCleanup = (await setupDragAndDrop()) as () => void;
+
       // Initialize file watcher
       await initFileWatcher();
       setConflictHandler((path, diskContent) => {
@@ -70,7 +106,13 @@
           uiStore.setViewMode(args.view_mode as 'editor' | 'viewer' | 'split');
         }
         if (args.files && args.files.length > 0) {
-          await documentStore.open(args.files[0]);
+          for (const file of args.files) {
+            try {
+              await documentStore.open(file);
+            } catch (err) {
+              console.error(`Failed to open file ${file}:`, err);
+            }
+          }
           await watchCurrentFile();
         }
       } catch {
@@ -81,6 +123,7 @@
     return () => {
       themeCleanup?.();
       shortcutCleanup?.();
+      dragDropCleanup?.();
       void stopFileWatcher();
     };
   });
@@ -99,7 +142,12 @@
   <TabBar />
   <SearchBar />
   <main class="main-content">
-    <SplitView />
+    {#if uiStore.showOutline}
+      <Outline />
+    {/if}
+    <div class="split-wrapper">
+      <SplitView />
+    </div>
   </main>
   <StatusBar />
   <SettingsModal />
@@ -110,6 +158,14 @@
       onKeepMine={keepMine}
       onCancel={cancelConflict}
     />
+  {/if}
+  {#if dragActive}
+    <div class="drag-overlay">
+      <div class="drag-overlay-inner">
+        <span class="drag-overlay-icon">📄</span>
+        <span>Drop to open Markdown files</span>
+      </div>
+    </div>
   {/if}
 </div>
 
@@ -129,6 +185,14 @@
     flex: 1;
     display: flex;
     overflow: hidden;
+    min-width: 0;
+  }
+
+  .split-wrapper {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    min-width: 0;
   }
 
   :global(.toolbar) {
@@ -682,5 +746,34 @@
 
   :global(::-webkit-scrollbar-thumb:hover) {
     background: var(--text-secondary);
+  }
+
+  .drag-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  .drag-overlay-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 32px 48px;
+    border: 2px dashed var(--accent);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .drag-overlay-icon {
+    font-size: 40px;
   }
 </style>
