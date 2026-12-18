@@ -59,16 +59,20 @@
     "linux": {
       "deb": {
         "depends": [
-          "webkit2gtk-4.1-0",
+          "libwebkit2gtk-4.1-0",
           "libgtk-3-0",
           "libayatana-appindicator3-1",
           "librsvg2-2",
-          "hunspell",
-          "hunspell-en-us"
+          "libhunspell-1.7-0"
         ],
+        "recommends": ["hunspell-en-us"],
         "recommends": ["hunspell-en-gb"],
         "section": "utils",
-        "priority": "optional"
+        "priority": "optional",
+        "postInstallScript": "linux/postinst.sh",
+        "files": {
+          "usr/share/mime/packages/mdpad.xml": "linux/mime/mdpad.xml"
+        }
       }
     }
   },
