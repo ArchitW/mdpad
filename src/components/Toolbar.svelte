@@ -65,6 +65,14 @@
     }
   }
 
+  function toggleRecent() {
+    recentOpen = !recentOpen;
+  }
+
+  function toggleExport() {
+    exportOpen = !exportOpen;
+  }
+
   async function openRecent(path: string) {
     recentOpen = false;
     try {
@@ -129,7 +137,7 @@
     <button onclick={handleOpen} title="Open (Ctrl+O)"><FolderOpen size={16} /> Open</button>
     {#if recentFiles.length > 0}
       <div class="recent-menu">
-        <button onclick={() => (recentOpen = !recentOpen)} title="Recent files"><Clock size={16} /> Recent</button>
+        <button onclick={toggleRecent} title="Recent files"><Clock size={16} /> Recent</button>
         {#if recentOpen}
           <div class="recent-dropdown" role="menu">
             {#each recentFiles as file (file)}
@@ -180,7 +188,7 @@
       <AlignLeft size={16} /> Outline
     </button>
     <div class="export-menu">
-      <button onclick={() => (exportOpen = !exportOpen)} title="Export"><Download size={16} /> Export</button>
+      <button onclick={toggleExport} title="Export"><Download size={16} /> Export</button>
       {#if exportOpen}
         <div class="export-dropdown" role="menu">
           <button role="menuitem" onclick={() => exportHtml()}><Globe size={16} /> Export as HTML</button>
