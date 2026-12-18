@@ -9,7 +9,7 @@ const DEFAULT_SETTINGS: Settings = {
     fontSize: 14,
     lineHeight: 1.6,
     wordWrap: true,
-    lineNumbers: false,
+    lineNumbers: true,
   },
   ui: {
     fontFamily: 'system-ui',

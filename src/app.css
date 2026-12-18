@@ -93,10 +93,6 @@ body {
   height: 100%;
 }
 
-.cm-editor .cm-content {
-  padding: 8px 12px;
-}
-
 .cm-spell-error {
   text-decoration: underline wavy #dc2626;
   text-underline-offset: 3px;
