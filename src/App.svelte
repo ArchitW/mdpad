@@ -79,6 +79,7 @@
     (async () => {
       // Load settings
       await settingsStore.load();
+      uiStore.init();
 
       // Initialize theme
       themeCleanup = initTheme() || (() => {});

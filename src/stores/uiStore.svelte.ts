@@ -5,21 +5,16 @@ type ViewMode = 'editor' | 'viewer' | 'split';
 type Theme = 'light' | 'dark' | 'system';
 
 function createUIStore() {
-  let viewMode = $state<ViewMode>('split');
-  let theme = $state<Theme>('system');
+  let viewMode = $state<ViewMode>(settingsStore.settings.viewMode);
+  let theme = $state<Theme>(settingsStore.settings.theme);
   let fullscreen = $state(false);
   let searchOpen = $state(false);
   let settingsOpen = $state(false);
   let showOutline = $state(false);
 
-  // Initialize from settings
-  let initialized = false;
-
   function init() {
-    if (initialized) return;
     viewMode = settingsStore.settings.viewMode;
     theme = settingsStore.settings.theme;
-    initialized = true;
   }
 
   const resolvedTheme = $derived.by(() => {
@@ -33,12 +28,11 @@ function createUIStore() {
   });
 
   return {
+    init,
     get viewMode() {
-      init();
       return viewMode;
     },
     get theme() {
-      init();
       return theme;
     },
     get resolvedTheme() {
