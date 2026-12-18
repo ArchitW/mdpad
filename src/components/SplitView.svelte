@@ -78,7 +78,7 @@
   {#if uiStore.viewMode === 'editor' || uiStore.viewMode === 'split'}
     <div
       class="split-panel editor-panel"
-      style={uiStore.viewMode === 'split' ? `width: ${splitRatio}%` : 'width: 100%'}
+      style={uiStore.viewMode === 'split' ? `width: ${splitRatio}%` : 'width: 50%'}
     >
       <Editor />
     </div>
@@ -95,10 +95,10 @@
     </button>
   {/if}
 
-  {#if uiStore.viewMode === 'viewer' || uiStore.viewMode === 'split'}
+  {#if uiStore.viewMode === 'viewer' || uiStore.viewMode === 'split' || uiStore.viewMode === 'editor'}
     <div
       class="split-panel viewer-panel"
-      style={uiStore.viewMode === 'split' ? `width: ${100 - splitRatio}%` : 'width: 100%'}
+      style={uiStore.viewMode === 'split' ? `width: ${100 - splitRatio}%` : uiStore.viewMode === 'editor' ? 'width: 50%' : 'width: 100%'}
     >
       <Viewer />
     </div>

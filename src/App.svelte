@@ -210,7 +210,7 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 8px 12px;
+    padding: 4px 8px;
     background: var(--toolbar-bg);
     border-bottom: 1px solid var(--toolbar-border);
     flex-wrap: wrap;
@@ -242,7 +242,7 @@
   }
 
   :global(.toolbar button) {
-    padding: 6px 12px;
+    padding: 4px 8px;
     background: var(--button-bg);
     color: var(--text);
     border: 1px solid var(--border);
@@ -273,7 +273,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 6px 12px;
+    padding: 4px 8px;
     background: var(--status-bg);
     border-top: 1px solid var(--status-border);
     font-size: 12px;
