@@ -1,7 +1,7 @@
 // src/lib/shortcuts.ts
-import { uiStore } from '../stores/uiStore';
-import { documentStore } from '../stores/documentStore';
-import { searchStore } from '../stores/searchStore';
+import { uiStore } from '../stores/uiStore.svelte.ts';
+import { documentStore } from '../stores/documentStore.svelte.ts';
+import { searchStore } from '../stores/searchStore.svelte.ts';
 
 export function setupGlobalShortcuts() {
   function handleKeydown(e: KeyboardEvent) {

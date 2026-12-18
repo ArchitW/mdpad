@@ -1,5 +1,5 @@
 // src/lib/fileWatcher.ts
-import { documentStore } from '../stores/documentStore';
+import { documentStore } from '../stores/documentStore.svelte.ts';
 
 type ConflictHandler = (path: string, diskContent: string) => void;
 

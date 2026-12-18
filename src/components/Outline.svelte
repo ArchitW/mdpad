@@ -1,6 +1,6 @@
 // src/components/Outline.svelte
 <script lang="ts">
-  import { documentStore } from '../stores/documentStore';
+  import { documentStore } from '../stores/documentStore.svelte.ts';
   import { extractHeadings, buildToc, type OutlineItem } from '../lib/outline';
   import { scrollEditorToLine, getEditorView } from '../lib/editorRegistry';
   import { scrollViewerToHeading } from '../lib/viewerRegistry';

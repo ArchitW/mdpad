@@ -1,9 +1,9 @@
 // src/components/StatusBar.svelte
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { documentStore } from '../stores/documentStore';
-  import { uiStore } from '../stores/uiStore';
-  import { settingsStore } from '../stores/settingsStore';
+  import { documentStore } from '../stores/documentStore.svelte.ts';
+  import { uiStore } from '../stores/uiStore.svelte.ts';
+  import { settingsStore } from '../stores/settingsStore.svelte.ts';
   import { getCursorPosition } from '../lib/editorRegistry';
 
   const wordCount = $derived(

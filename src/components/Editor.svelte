@@ -9,9 +9,9 @@
   import { highlightSelectionMatches } from '@codemirror/search';
   import { history, selectAll } from '@codemirror/commands';
   import { autocompletion } from '@codemirror/autocomplete';
-  import { settingsStore } from '../stores/settingsStore';
-  import { documentStore } from '../stores/documentStore';
-  import { searchStore } from '../stores/searchStore';
+  import { settingsStore } from '../stores/settingsStore.svelte.ts';
+  import { documentStore } from '../stores/documentStore.svelte.ts';
+  import { searchStore } from '../stores/searchStore.svelte.ts';
   import { setEditorView, getEditorView } from '../lib/editorRegistry';
   import { checkSpelling, spellcheckSuggest, type SpellError } from '../lib/spellcheck';
   import ContextMenu, { type MenuItem } from './ContextMenu.svelte';

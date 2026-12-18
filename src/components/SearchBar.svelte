@@ -1,8 +1,8 @@
 // src/components/SearchBar.svelte
 <script lang="ts">
-  import { searchStore } from '../stores/searchStore';
-  import { uiStore } from '../stores/uiStore';
-  import { documentStore } from '../stores/documentStore';
+  import { searchStore } from '../stores/searchStore.svelte.ts';
+  import { uiStore } from '../stores/uiStore.svelte.ts';
+  import { documentStore } from '../stores/documentStore.svelte.ts';
   import { getEditorView } from '../lib/editorRegistry';
   import { findMatches } from '../lib/search';
   import {

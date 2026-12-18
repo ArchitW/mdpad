@@ -1,7 +1,7 @@
 // src/lib/export.ts
 import { renderMarkdown, renderMermaid, renderKatex } from './markdown';
-import { documentStore } from '../stores/documentStore';
-import { settingsStore } from '../stores/settingsStore';
+import { documentStore } from '../stores/documentStore.svelte.ts';
+import { settingsStore } from '../stores/settingsStore.svelte.ts';
 
 const BASE_CSS = `
   :root { color-scheme: light; }

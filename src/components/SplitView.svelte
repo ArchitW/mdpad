@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import Editor from './Editor.svelte';
   import Viewer from './Viewer.svelte';
-  import { uiStore } from '../stores/uiStore';
+  import { uiStore } from '../stores/uiStore.svelte.ts';
 
   let splitRatio = $state(50); // Percentage: 50% editor, 50% viewer
   let isDragging = $state(false);

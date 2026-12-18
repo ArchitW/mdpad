@@ -10,4 +10,7 @@ export default defineConfig({
     host: '127.0.0.1',
   },
   clearScreen: false,
+  resolve: {
+    extensions: ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json', '.svelte', '.svelte.ts'],
+  },
 })

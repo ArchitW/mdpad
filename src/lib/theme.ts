@@ -1,5 +1,5 @@
 // src/lib/theme.ts
-import { uiStore } from '../stores/uiStore';
+import { uiStore } from '../stores/uiStore.svelte.ts';
 
 export function applyTheme(theme: 'light' | 'dark') {
   if (typeof document === 'undefined') return;

@@ -1,5 +1,5 @@
 // src/lib/files.ts
-import { documentStore } from '../stores/documentStore';
+import { documentStore } from '../stores/documentStore.svelte.ts';
 
 export async function openFileDialog(): Promise<string | null> {
   try {

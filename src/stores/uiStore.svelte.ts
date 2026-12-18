@@ -1,5 +1,5 @@
 // src/stores/uiStore.ts
-import { settingsStore } from './settingsStore';
+import { settingsStore } from './settingsStore.svelte.ts';
 
 type ViewMode = 'editor' | 'viewer' | 'split';
 type Theme = 'light' | 'dark' | 'system';

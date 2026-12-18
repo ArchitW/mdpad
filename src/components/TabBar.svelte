@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { documentStore } from '../stores/documentStore';
+  import { documentStore } from '../stores/documentStore.svelte.ts';
   import { X } from 'lucide-svelte';
 
   function closeTab(id: string, e: Event) {

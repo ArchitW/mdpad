@@ -1,8 +1,8 @@
 // src/components/Toolbar.svelte
 <script lang="ts">
-  import { uiStore } from '../stores/uiStore';
-  import { documentStore } from '../stores/documentStore';
-  import { searchStore } from '../stores/searchStore';
+  import { uiStore } from '../stores/uiStore.svelte.ts';
+  import { documentStore } from '../stores/documentStore.svelte.ts';
+  import { searchStore } from '../stores/searchStore.svelte.ts';
   import { openFileDialog, saveFileDialog } from '../lib/files';
   import {
     FilePlus,

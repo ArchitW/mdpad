@@ -1,8 +1,8 @@
 // src/components/SettingsModal.svelte
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { settingsStore } from '../stores/settingsStore';
-  import { uiStore } from '../stores/uiStore';
+  import { settingsStore } from '../stores/settingsStore.svelte.ts';
+  import { uiStore } from '../stores/uiStore.svelte.ts';
   import { getAvailableDictionaries } from '../lib/spellcheck';
 
   let availableLanguages: string[] = $state(['en_US']);

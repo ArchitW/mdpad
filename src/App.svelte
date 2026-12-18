@@ -10,9 +10,9 @@
   import TabBar from './components/TabBar.svelte';
   import FileConflictDialog from './components/FileConflictDialog.svelte';
   import Outline from './components/Outline.svelte';
-  import { settingsStore } from './stores/settingsStore';
-  import { uiStore } from './stores/uiStore';
-  import { documentStore } from './stores/documentStore';
+  import { settingsStore } from './stores/settingsStore.svelte.ts';
+  import { uiStore } from './stores/uiStore.svelte.ts';
+  import { documentStore } from './stores/documentStore.svelte.ts';
   import { initTheme } from './lib/theme';
   import { setupGlobalShortcuts } from './lib/shortcuts';
   import { initFileWatcher, setConflictHandler, stopFileWatcher, watchCurrentFile } from './lib/fileWatcher';

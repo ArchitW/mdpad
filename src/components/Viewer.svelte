@@ -1,9 +1,9 @@
 // src/components/Viewer.svelte
 <script lang="ts">
   import { renderMarkdown, renderMermaid, renderKatex } from '../lib/markdown';
-  import { settingsStore } from '../stores/settingsStore';
-  import { documentStore } from '../stores/documentStore';
-  import { searchStore } from '../stores/searchStore';
+  import { settingsStore } from '../stores/settingsStore.svelte.ts';
+  import { documentStore } from '../stores/documentStore.svelte.ts';
+  import { searchStore } from '../stores/searchStore.svelte.ts';
   import { highlightMatches, clearHighlights } from '../lib/domHighlight';
   import { setViewerElement } from '../lib/viewerRegistry';
   import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
