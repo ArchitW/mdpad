@@ -539,6 +539,33 @@ pub fn run() {
         watcher: Mutex::new(None),
     };
     
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+
+    fn setup_native_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
+        let new = MenuItem::with_id(app, "menu-new", "New", true, Some("CmdOrCtrl+N"))?;
+        let open = MenuItem::with_id(app, "menu-open", "Open", true, Some("CmdOrCtrl+O"))?;
+        let save = MenuItem::with_id(app, "menu-save", "Save", true, Some("CmdOrCtrl+S"))?;
+        let save_as = MenuItem::with_id(app, "menu-save-as", "Save As", true, Some("CmdOrCtrl+Shift+S"))?;
+        let exit = PredefinedMenuItem::quit(app, None)?;
+        let file = Submenu::with_items(app, "File", true, &[&new, &open, &save, &save_as, &PredefinedMenuItem::separator(app)?, &exit])?;
+
+        let undo = PredefinedMenuItem::undo(app, None)?;
+        let redo = PredefinedMenuItem::redo(app, None)?;
+        let cut = PredefinedMenuItem::cut(app, None)?;
+        let copy = PredefinedMenuItem::copy(app, None)?;
+        let paste = PredefinedMenuItem::paste(app, None)?;
+        let select_all = PredefinedMenuItem::select_all(app, None)?;
+        let edit = Submenu::with_items(app, "Edit", true, &[&undo, &redo, &PredefinedMenuItem::separator(app)?, &cut, &copy, &paste, &select_all])?;
+
+        let settings = MenuItem::with_id(app, "menu-settings", "Settings...", true, Some("CmdOrCtrl+,"))?;
+        let preferences = Submenu::with_items(app, "Preferences", true, &[&settings])?;
+
+        let about = PredefinedMenuItem::about(app, None, None)?;
+        let menu = Menu::with_items(app, &[&about, &file, &edit, &preferences])?;
+        app.set_menu(menu)?;
+        Ok(())
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -553,6 +580,7 @@ pub fn run() {
                         .build(),
                 )?;
             }
+            setup_native_menu(app.handle())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
