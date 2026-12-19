@@ -133,7 +133,8 @@
       v.dispatch({ effects: setSpellErrors.of([]) });
       return;
     }
-    const language = spell.language;
+    const tab = documentStore.activeTab;
+    const language = tab?.language ?? spell.language;
     const timer = setTimeout(() => {
       checkSpelling(content, language).then((errors) => {
         if (view && view.state.doc.toString() === content) {

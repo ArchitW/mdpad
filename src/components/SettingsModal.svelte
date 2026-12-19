@@ -3,9 +3,12 @@
   import { onMount } from 'svelte';
   import { settingsStore } from '../stores/settingsStore.svelte.ts';
   import { uiStore } from '../stores/uiStore.svelte.ts';
-  import { getAvailableDictionaries } from '../lib/spellcheck';
+  import { getAvailableDictionaries, getInstalledDictionaries, installLanguage } from '../lib/spellcheck';
+  import { loadPlugins, EXAMPLE_PLUGINS, isPluginEnabled, type PluginInfo } from '../lib/plugins';
 
   let availableLanguages: string[] = $state(['en_US']);
+  let installedLanguages: string[] = $state([]);
+  let pluginList: PluginInfo[] = $state([]);
 
   const UI_FONT_FAMILIES = [
     'system-ui',
@@ -34,6 +37,16 @@
 
   onMount(async () => {
     availableLanguages = await getAvailableDictionaries();
+    installedLanguages = await getInstalledDictionaries();
+    const diskPlugins = await loadPlugins();
+    const seen = new Set<string>(EXAMPLE_PLUGINS.map((p) => p.id));
+    pluginList = [...EXAMPLE_PLUGINS];
+    for (const plugin of diskPlugins) {
+      if (!seen.has(plugin.id)) {
+        seen.add(plugin.id);
+        pluginList = [...pluginList, plugin];
+      }
+    }
   });
 
   function handleClose() {
@@ -72,6 +85,21 @@
     value: (typeof settingsStore.settings.spellcheck)[K]
   ) {
     settingsStore.updateNested('spellcheck', key, value);
+  }
+
+  function togglePlugin(id: string, checked: boolean) {
+    const plugins = { ...settingsStore.settings.plugins };
+    if (checked) {
+      plugins[id] = true;
+    } else {
+      delete plugins[id];
+    }
+    settingsStore.update('plugins', plugins);
+  }
+
+  async function installLanguageButton(lang: string) {
+    await installLanguage(lang);
+    installedLanguages = await getInstalledDictionaries();
   }
 
   function updateFiles<K extends keyof typeof settingsStore.settings.files>(
@@ -311,6 +339,31 @@
               {/each}
             </select>
           </div>
+          {#each availableLanguages as lang}
+            {#if !installedLanguages.includes(lang)}
+              <div class="setting-row">
+                <button onclick={() => installLanguageButton(lang)}>Install {lang}</button>
+              </div>
+            {/if}
+          {/each}
+        </section>
+
+        <section>
+          <h3>Plugins</h3>
+          {#each pluginList as plugin}
+            <div class="setting-row">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={isPluginEnabled(plugin.id, settingsStore.settings)}
+                  onchange={(e) => togglePlugin(plugin.id, (e.target as HTMLInputElement).checked)}
+                />
+                {plugin.name}
+              </label>
+              <span>{plugin.kind}</span>
+              <div class="plugin-description">{plugin.description}</div>
+            </div>
+          {/each}
         </section>
 
         <section>

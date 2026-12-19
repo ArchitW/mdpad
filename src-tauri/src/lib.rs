@@ -18,6 +18,8 @@ pub struct Settings {
     pub markdown: MarkdownSettings,
     pub spellcheck: SpellcheckSettings,
     pub files: FileSettings,
+    #[serde(default)]
+    pub plugins: HashMap<String, bool>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -104,8 +106,95 @@ impl Default for Settings {
                 restore_last_file: false,
                 default_encoding: "utf-8".to_string(),
             },
+            plugins: HashMap::new(),
         }
     }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PluginManifest {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub description: String,
+    pub kind: String,
+    pub api: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct PluginInfo {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub description: String,
+    pub kind: String,
+    pub api: Vec<String>,
+}
+
+fn valid_plugin_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+fn allowed_plugin_apis() -> Vec<&'static str> {
+    vec!["checkSpelling", "openFile", "setTheme"]
+}
+
+fn plugins_dir() -> Result<PathBuf> {
+    let dir = dirs::config_dir()
+        .context("Failed to get config directory")?
+        .join("mdpad")
+        .join("plugins");
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
+
+#[tauri::command]
+async fn plugins_list() -> Result<Vec<PluginInfo>, String> {
+    // Plugin loading is manifest-only: plugin code is never executed.
+    // The security sandbox exposes only the api capabilities declared in the
+    // manifest and restricted to the allowlist.
+    let dir = plugins_dir().map_err(|e| e.to_string())?;
+    let mut plugins = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let content = match std::fs::read_to_string(path.join("manifest.json")) {
+                Ok(c) => c,
+                Err(_) => continue,
+            };
+            let manifest: PluginManifest = match serde_json::from_str(&content) {
+                Ok(m) => m,
+                Err(_) => continue,
+            };
+            if !valid_plugin_id(&manifest.id)
+                || manifest.name.is_empty()
+                || manifest.version.is_empty()
+                || manifest.kind.is_empty()
+            {
+                continue;
+            }
+            let allowlist = allowed_plugin_apis();
+            let allowed: Vec<&str> = manifest
+                .api
+                .iter()
+                .filter(|a| allowlist.contains(&a.as_str()))
+                .map(|a| a.as_str())
+                .collect();
+            plugins.push(PluginInfo {
+                id: manifest.id,
+                name: manifest.name,
+                version: manifest.version,
+                description: manifest.description,
+                kind: manifest.kind,
+                api: allowed.into_iter().map(String::from).collect(),
+            });
+        }
+    }
+    Ok(plugins)
 }
 
 #[derive(Debug, Serialize)]
@@ -283,14 +372,38 @@ fn personal_dict_path(language: &str) -> PathBuf {
     dir.join(format!("personal_{}", language))
 }
 
+fn user_dict_dir() -> Result<PathBuf> {
+    let dir = dirs::config_dir()
+        .context("Failed to get config directory")?
+        .join("mdpad")
+        .join("dicts");
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
+
+fn dict_file_path(language: &str, ext: &str) -> Option<PathBuf> {
+    if let Ok(dir) = user_dict_dir() {
+        let path = dir.join(format!("{}.{}", language, ext));
+        if path.exists() {
+            return Some(path);
+        }
+    }
+    let path = Path::new("/usr/share/hunspell").join(format!("{}.{}", language, ext));
+    if path.exists() {
+        return Some(path);
+    }
+    None
+}
+
 fn load_dictionary(language: &str) -> Result<Dictionary, String> {
-    let dict_dir = Path::new("/usr/share/hunspell");
-    let aff_path = dict_dir.join(format!("{}.aff", language));
-    let dic_path = dict_dir.join(format!("{}.dic", language));
+    let aff_path = dict_file_path(language, "aff")
+        .ok_or_else(|| format!("No affix file for language {} in user or system dictionary directories", language))?;
+    let dic_path = dict_file_path(language, "dic")
+        .ok_or_else(|| format!("No dictionary file for language {} in user or system dictionary directories", language))?;
     let aff = std::fs::read_to_string(&aff_path)
-        .map_err(|_| format!("No affix file for language {} at {:?}", language, aff_path))?;
+        .map_err(|e| format!("Failed to read dictionary {}: {}", language, e))?;
     let dic = std::fs::read_to_string(&dic_path)
-        .map_err(|_| format!("No dictionary file for language {} at {:?}", language, dic_path))?;
+        .map_err(|e| format!("Failed to read dictionary {}: {}", language, e))?;
     let personal_path = personal_dict_path(language);
     let personal = std::fs::read_to_string(&personal_path).unwrap_or_default();
 
@@ -418,12 +531,55 @@ async fn spellcheck_suggest(word: String, language: String, state: State<'_, App
     Ok(suggestions)
 }
 
+fn installed_languages() -> Vec<String> {
+    let mut languages = Vec::new();
+    if let Ok(dir) = user_dict_dir() {
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_str().unwrap_or_default().to_string();
+                if let Some(lang) = name.split('.').next() {
+                    if !lang.is_empty() && !languages.iter().any(|l| l == lang) {
+                        languages.push(lang.to_string());
+                    }
+                }
+            }
+        }
+    }
+    languages
+}
+
+#[tauri::command]
+async fn spellcheck_installed_languages() -> Result<Vec<String>, String> {
+    Ok(installed_languages())
+}
+
+#[tauri::command]
+async fn spellcheck_install_language(language: String) -> Result<(), String> {
+    if language.is_empty() || !language.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+        return Err(format!("Invalid language code: {}", language));
+    }
+    let src_dir = Path::new("/usr/share/hunspell");
+    let aff_src = src_dir.join(format!("{}.aff", language));
+    let dic_src = src_dir.join(format!("{}.dic", language));
+    if !aff_src.exists() || !dic_src.exists() {
+        return Err(format!("Dictionary files for language {} not found in /usr/share/hunspell", language));
+    }
+    let dir = user_dict_dir().map_err(|e| e.to_string())?;
+    std::fs::copy(&aff_src, dir.join(format!("{}.aff", language))).map_err(|e| e.to_string())?;
+    std::fs::copy(&dic_src, dir.join(format!("{}.dic", language))).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[tauri::command]
 async fn spellcheck_dictionaries() -> Result<Vec<String>, String> {
-    // Check for available hunspell dictionaries
-    let dict_dir = Path::new("/usr/share/hunspell");
+    // Check for available hunspell dictionaries: installed (user) plus system
     let mut dictionaries = vec!["en_US".to_string()];
-    
+    for lang in installed_languages() {
+        if !dictionaries.contains(&lang) {
+            dictionaries.push(lang);
+        }
+    }
+    let dict_dir = Path::new("/usr/share/hunspell");
     if dict_dir.exists() {
         if let Ok(entries) = std::fs::read_dir(dict_dir) {
             for entry in entries.flatten() {
@@ -438,7 +594,6 @@ async fn spellcheck_dictionaries() -> Result<Vec<String>, String> {
             }
         }
     }
-    
     Ok(dictionaries)
 }
 
@@ -596,6 +751,9 @@ pub fn run() {
             spellcheck_add_word,
             spellcheck_suggest,
             spellcheck_dictionaries,
+            spellcheck_installed_languages,
+            spellcheck_install_language,
+            plugins_list,
             recent_get,
             recent_add,
         ])
@@ -616,6 +774,15 @@ mod tests {
             .dict_str(&dic)
             .build()
             .expect("failed to build dictionary")
+    }
+
+    #[test]
+    fn plugin_id_validation() {
+        assert!(valid_plugin_id("my-plugin_1"));
+        assert!(valid_plugin_id("example"));
+        assert!(!valid_plugin_id(""));
+        assert!(!valid_plugin_id("../evil"));
+        assert!(!valid_plugin_id("bad/id"));
     }
 
     #[test]

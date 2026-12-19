@@ -5,6 +5,7 @@ interface Tab {
   content: string;
   modified: boolean;
   encoding: string;
+  language: string | null;
 }
 
 function createDocumentStore() {
@@ -18,7 +19,7 @@ function createDocumentStore() {
 
   function newTab(): Tab {
     idCounter += 1;
-    return { id: `tab-${idCounter}`, path: null, content: '', modified: false, encoding: 'utf-8' };
+    return { id: `tab-${idCounter}`, path: null, content: '', modified: false, encoding: 'utf-8', language: null };
   }
 
   return {
@@ -39,6 +40,9 @@ function createDocumentStore() {
     },
     get encoding() {
       return activeTab()?.encoding ?? 'utf-8';
+    },
+    get language() {
+      return activeTab()?.language ?? null;
     },
     get title() {
       const tab = activeTab();
@@ -66,6 +70,12 @@ function createDocumentStore() {
     setEncoding(enc: string) {
       const tab = activeTab();
       if (tab) tab.encoding = enc;
+    },
+
+    setTabLanguage(language: string | null) {
+      const tab = activeTab();
+      if (!tab) return;
+      tab.language = language;
     },
 
     async open(filePath: string) {

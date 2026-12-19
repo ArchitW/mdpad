@@ -297,6 +297,19 @@
     opacity: 0.5;
   }
 
+  :global(.lang-select) {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  :global(.plugin-description) {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
   :global(.searchbar) {
     padding: 8px 12px;
     background: var(--toolbar-bg);

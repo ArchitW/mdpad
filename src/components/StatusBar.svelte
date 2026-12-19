@@ -26,14 +26,34 @@
 
   const spellLabel = $derived(
     settingsStore.settings.spellcheck.enabled
-      ? settingsStore.settings.spellcheck.language
+      ? (documentStore.language ?? settingsStore.settings.spellcheck.language)
       : 'Spellcheck off'
   );
+
+  let languageOptions: string[] = $state(['Default']);
+
+  async function loadLanguageOptions() {
+    try {
+      const { getAvailableDictionaries } = await import('../lib/spellcheck');
+      languageOptions = ['Default', ...(await getAvailableDictionaries())];
+    } catch {
+      // keep default options
+    }
+  }
+
+  function updateTabLanguage(value: string) {
+    if (value === 'Default') {
+      documentStore.setTabLanguage(null);
+    } else {
+      documentStore.setTabLanguage(value);
+    }
+  }
 
   let cursorLine = $state(1);
   let cursorColumn = $state(1);
 
   onMount(() => {
+    loadLanguageOptions();
     const interval = setInterval(() => {
       const pos = getCursorPosition();
       if (pos) {
@@ -64,5 +84,17 @@
     <span class="status-item" title="Word count">{wordCount} words, {charCount} chars</span>
     <span class="status-item separator">|</span>
     <span class="status-item" title="Spellcheck language">{spellLabel}</span>
+    {#if settingsStore.settings.spellcheck.enabled}
+      <select
+        class="status-item lang-select"
+        value={documentStore.language ?? 'Default'}
+        onchange={(e) => updateTabLanguage((e.target as HTMLSelectElement).value)}
+        aria-label="Per-document spellcheck language"
+      >
+        {#each languageOptions as lang}
+          <option value={lang}>{lang}</option>
+        {/each}
+      </select>
+    {/if}
   </div>
 </div>

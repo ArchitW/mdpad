@@ -50,6 +50,25 @@ export async function getAvailableDictionaries(): Promise<string[]> {
   }
 }
 
+export async function getInstalledDictionaries(): Promise<string[]> {
+  try {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return await invoke<string[]>('spellcheck_installed_languages');
+  } catch (err) {
+    console.error('Failed to get installed dictionaries:', err);
+    return [];
+  }
+}
+
+export async function installLanguage(language: string): Promise<void> {
+  try {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke('spellcheck_install_language', { language });
+  } catch (err) {
+    console.error('Failed to install language:', err);
+  }
+}
+
 export function clearCache() {
   // No cache in use
 }

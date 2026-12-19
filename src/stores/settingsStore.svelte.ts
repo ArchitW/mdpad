@@ -31,6 +31,7 @@ const DEFAULT_SETTINGS: Settings = {
     restoreLastFile: false,
     defaultEncoding: 'utf-8',
   },
+  plugins: {},
 };
 
 function createSettingsStore() {

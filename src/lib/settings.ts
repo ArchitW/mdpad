@@ -39,4 +39,5 @@ export interface Settings {
   markdown: MarkdownSettings;
   spellcheck: SpellcheckSettings;
   files: FileSettings;
+  plugins: Record<string, boolean>;
 }
