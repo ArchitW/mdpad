@@ -2,7 +2,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { getCurrentWebview } from '@tauri-apps/api/webview';
-  import Toolbar from './components/Toolbar.svelte';
+  import { getCurrentWindow } from '@tauri-apps/api/window';
   import StatusBar from './components/StatusBar.svelte';
   import SearchBar from './components/SearchBar.svelte';
   import SplitView from './components/SplitView.svelte';
@@ -13,13 +13,83 @@
   import { settingsStore } from './stores/settingsStore.svelte.ts';
   import { uiStore } from './stores/uiStore.svelte.ts';
   import { documentStore } from './stores/documentStore.svelte.ts';
+  import { searchStore } from './stores/searchStore.svelte.ts';
   import { initTheme } from './lib/theme';
   import { setupGlobalShortcuts } from './lib/shortcuts';
+  import { listenMenuActions } from './lib/menu';
+  import { openFileDialog } from './lib/files';
+  import { exportCurrentAsHtml, exportCurrentAsPdf } from './lib/export';
   import { initFileWatcher, setConflictHandler, stopFileWatcher, watchCurrentFile } from './lib/fileWatcher';
 
   let themeCleanup: () => void = () => {};
   let shortcutCleanup: () => void = () => {};
   let dragDropCleanup: () => void = () => {};
+  let menuCleanup: () => void = () => {};
+
+  async function handleMenuAction(id: string): Promise<void> {
+    if (id.startsWith('menu-recent:')) {
+      await documentStore.open(id.slice('menu-recent:'.length));
+      return;
+    }
+    switch (id) {
+      case 'menu-new':
+        await documentStore.newFile();
+        break;
+      case 'menu-open': {
+        const path = await openFileDialog();
+        if (path) await documentStore.open(path);
+        break;
+      }
+      case 'menu-save':
+        if (documentStore.path) await documentStore.save();
+        else await documentStore.saveAs();
+        break;
+      case 'menu-save-as':
+        await documentStore.saveAs();
+        break;
+      case 'menu-export-html':
+        await exportCurrentAsHtml();
+        break;
+      case 'menu-export-pdf':
+        await exportCurrentAsPdf();
+        break;
+      case 'menu-find':
+      case 'menu-replace':
+        searchStore.open();
+        break;
+      case 'menu-view-editor':
+        uiStore.setViewMode('editor');
+        break;
+      case 'menu-view-viewer':
+        uiStore.setViewMode('viewer');
+        break;
+      case 'menu-view-split':
+        uiStore.setViewMode('split');
+        break;
+      case 'menu-toggle-outline':
+        uiStore.toggleOutline();
+        break;
+      case 'menu-toggle-line-numbers':
+        await settingsStore.updateNested(
+          'editor',
+          'lineNumbers',
+          !settingsStore.settings.editor.lineNumbers
+        );
+        break;
+      case 'menu-theme-light':
+        uiStore.setTheme('light');
+        break;
+      case 'menu-theme-dark':
+        uiStore.setTheme('dark');
+        break;
+      case 'menu-theme-sublime':
+        uiStore.setTheme('sublime');
+        break;
+      case 'menu-settings':
+        uiStore.openSettings();
+        break;
+    }
+  }
 
   let conflict = $state<{ path: string; diskContent: string } | null>(null);
   let dragActive = $state(false);
@@ -87,6 +157,13 @@
       // Setup keyboard shortcuts
       shortcutCleanup = setupGlobalShortcuts();
 
+      // Wire native menu items
+      try {
+        menuCleanup = await listenMenuActions(handleMenuAction);
+      } catch (err) {
+        console.error('Failed to listen for menu actions:', err);
+      }
+
       // Enable drag-and-drop of markdown files
       try {
         dragDropCleanup = (await setupDragAndDrop()) as () => void;
@@ -123,12 +200,18 @@
       } catch {
         // CLI args not available or failed
       }
+
+      // Start with an empty document when no file was given
+      if (documentStore.tabs.length === 0) {
+        await documentStore.newFile();
+      }
     })();
 
     return () => {
       themeCleanup?.();
       shortcutCleanup?.();
       dragDropCleanup?.();
+      menuCleanup?.();
       void stopFileWatcher();
     };
   });
@@ -146,10 +229,25 @@
     document.documentElement.style.setProperty('--ui-font-family', ui.fontFamily);
     document.documentElement.style.setProperty('--ui-font-size', `${ui.fontSize}px`);
   });
+
+  $effect(() => {
+    const editor = settingsStore.settings.editor;
+    document.documentElement.style.setProperty('--content-font-size', `${editor.fontSize}px`);
+    document.documentElement.style.setProperty('--content-line-height', String(editor.lineHeight));
+  });
+
+  $effect(() => {
+    const title = documentStore.title;
+    const windowTitle = title === 'Untitled' ? 'mdpad' : `${title} — mdpad`;
+    void getCurrentWindow()
+      .setTitle(windowTitle)
+      .catch(() => {
+        // Window title update is not critical
+      });
+  });
 </script>
 
 <div class="app">
-  <Toolbar />
   <TabBar />
   <SearchBar />
   <main class="main-content">
@@ -204,69 +302,6 @@
     display: flex;
     overflow: hidden;
     min-width: 0;
-  }
-
-  :global(.toolbar) {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 4px 8px;
-    background: var(--toolbar-bg);
-    border-bottom: 1px solid var(--toolbar-border);
-    flex-wrap: wrap;
-  }
-
-  :global(.toolbar-group) {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
-
-  :global(.toolbar-group.view-switcher) {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-
-  :global(.toolbar-group.view-switcher button) {
-    border: none;
-    border-radius: 0;
-  }
-
-  :global(.toolbar-group.view-switcher button:first-child) {
-    border-radius: 6px 0 0 6px;
-  }
-
-  :global(.toolbar-group.view-switcher button:last-child) {
-    border-radius: 0 6px 6px 0;
-  }
-
-  :global(.toolbar button) {
-    padding: 4px 8px;
-    background: var(--button-bg);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: inherit;
-    font-family: inherit;
-    transition: all 0.15s ease;
-  }
-
-  :global(.toolbar button:hover:not(:disabled)) {
-    background: var(--button-hover);
-    border-color: var(--border-hover);
-  }
-
-  :global(.toolbar button.active) {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-  }
-
-  :global(.toolbar button:disabled) {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 
   :global(.statusbar) {
@@ -438,7 +473,8 @@
     padding: 24px 32px;
     max-width: 900px;
     margin: 0 auto;
-    line-height: 1.6;
+    font-size: var(--content-font-size, 14px);
+    line-height: var(--content-line-height, 1.6);
   }
 
   :global(.viewer h1),

@@ -2,7 +2,7 @@
 import { settingsStore } from './settingsStore.svelte.ts';
 
 type ViewMode = 'editor' | 'viewer' | 'split';
-type Theme = 'light' | 'dark';
+type Theme = 'light' | 'dark' | 'sublime';
 
 function createUIStore() {
   let viewMode = $state<ViewMode>(settingsStore.settings.viewMode);

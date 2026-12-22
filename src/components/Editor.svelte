@@ -6,6 +6,8 @@
   import { RangeSetBuilder } from '@codemirror/state';
   import { Decoration, type DecorationSet } from '@codemirror/view';
   import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+  import { syntaxHighlighting, HighlightStyle } from '@codemirror/language';
+  import { tags as t } from '@lezer/highlight';
   import { highlightSelectionMatches } from '@codemirror/search';
   import { history, selectAll } from '@codemirror/commands';
   import { autocompletion } from '@codemirror/autocomplete';
@@ -48,12 +50,25 @@
   const markdownCompartment = new Compartment();
   const configCompartment = new Compartment();
 
+  const markdownHighlight = HighlightStyle.define([
+    { tag: t.heading, color: 'var(--syntax-heading)', fontWeight: 'bold' },
+    { tag: t.strong, fontWeight: 'bold' },
+    { tag: t.emphasis, fontStyle: 'italic' },
+    { tag: t.strikethrough, textDecoration: 'line-through' },
+    { tag: [t.link, t.url], color: 'var(--syntax-link)' },
+    { tag: t.monospace, color: 'var(--syntax-code)' },
+    { tag: t.quote, color: 'var(--syntax-quote)', fontStyle: 'italic' },
+    { tag: [t.list, t.contentSeparator], color: 'var(--syntax-marker)' },
+    { tag: [t.meta, t.processingInstruction, t.labelName], color: 'var(--syntax-meta)' },
+  ]);
+
   function createEditorState(): EditorState {
     const extensions: Extension[] = [
       EditorView.lineWrapping,
       highlightSelectionMatches(),
       history(),
       markdownCompartment.of(markdown({ base: markdownLanguage, codeLanguages: [] })),
+      syntaxHighlighting(markdownHighlight),
       autocompletion(),
       configCompartment.of([]),
       spellField,

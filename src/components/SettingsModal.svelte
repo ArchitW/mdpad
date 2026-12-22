@@ -109,7 +109,7 @@
     settingsStore.updateNested('files', key, value);
   }
 
-  function updateTheme(value: 'light' | 'dark') {
+  function updateTheme(value: 'light' | 'dark' | 'sublime') {
     settingsStore.update('theme', value);
     uiStore.setTheme(value);
   }
@@ -136,10 +136,11 @@
             <select
               id="theme"
               value={settingsStore.settings.theme}
-              onchange={(e) => updateTheme((e.target as HTMLSelectElement).value as 'light' | 'dark')}
+              onchange={(e) => updateTheme((e.target as HTMLSelectElement).value as 'light' | 'dark' | 'sublime')}
             >
               <option value="light">Light</option>
               <option value="dark">Dark</option>
+              <option value="sublime">Sublime</option>
             </select>
           </div>
 
