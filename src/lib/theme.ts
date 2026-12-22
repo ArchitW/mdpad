@@ -1,7 +1,9 @@
 // src/lib/theme.ts
 import { uiStore } from '../stores/uiStore.svelte.ts';
 
-export function applyTheme(theme: 'light' | 'dark') {
+export type ThemeName = 'light' | 'dark' | 'sublime';
+
+export function applyTheme(theme: ThemeName) {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.theme = theme;
 }
@@ -86,8 +88,38 @@ export const darkThemeVars = {
   '--scrollbar-track': '#1c1f26',
 };
 
-export function applyThemeVars(theme: 'light' | 'dark') {
-  const vars = theme === 'light' ? lightThemeVars : darkThemeVars;
+export const sublimeThemeVars = {
+  '--bg': '#272822',
+  '--text': '#f8f8f2',
+  '--text-secondary': '#b0b0a6',
+  '--accent': '#f92672',
+  '--accent-hover': '#ff5c8a',
+  '--border': '#49483e',
+  '--border-hover': '#75715e',
+  '--editor-bg': '#272822',
+  '--viewer-bg': '#2b2c25',
+  '--code-bg': '#1e1f1c',
+  '--selection': '#49483e',
+  '--toolbar-bg': '#2b2c25',
+  '--toolbar-border': '#49483e',
+  '--status-bg': '#2b2c25',
+  '--status-border': '#49483e',
+  '--input-bg': '#1e1f1c',
+  '--input-border': '#49483e',
+  '--input-focus': '#f92672',
+  '--button-bg': '#33342c',
+  '--button-hover': '#49483e',
+  '--button-active': '#5a594e',
+  '--dropdown-bg': '#2b2c25',
+  '--dropdown-border': '#49483e',
+  '--dropdown-hover': '#49483e',
+  '--scrollbar-thumb': '#49483e',
+  '--scrollbar-track': '#272822',
+};
+
+export function applyThemeVars(theme: ThemeName) {
+  const vars =
+    theme === 'light' ? lightThemeVars : theme === 'dark' ? darkThemeVars : sublimeThemeVars;
   const root = document.documentElement;
   Object.entries(vars).forEach(([key, value]) => {
     root.style.setProperty(key, value);

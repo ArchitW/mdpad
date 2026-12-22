@@ -59,6 +59,35 @@
   --scrollbar-track: #1c1f26;
 }
 
+[data-theme='sublime'] {
+  --bg: #272822;
+  --text: #f8f8f2;
+  --text-secondary: #b0b0a6;
+  --accent: #f92672;
+  --accent-hover: #ff5c8a;
+  --border: #49483e;
+  --border-hover: #75715e;
+  --editor-bg: #272822;
+  --viewer-bg: #2b2c25;
+  --code-bg: #1e1f1c;
+  --selection: #49483e;
+  --toolbar-bg: #2b2c25;
+  --toolbar-border: #49483e;
+  --status-bg: #2b2c25;
+  --status-border: #49483e;
+  --input-bg: #1e1f1c;
+  --input-border: #49483e;
+  --input-focus: #f92672;
+  --button-bg: #33342c;
+  --button-hover: #49483e;
+  --button-active: #5a594e;
+  --dropdown-bg: #2b2c25;
+  --dropdown-border: #49483e;
+  --dropdown-hover: #49483e;
+  --scrollbar-thumb: #49483e;
+  --scrollbar-track: #272822;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -99,7 +128,8 @@ body {
   text-decoration-thickness: 1px;
 }
 
-[data-theme='dark'] .cm-spell-error {
+[data-theme='dark'] .cm-spell-error,
+[data-theme='sublime'] .cm-spell-error {
   text-decoration-color: #f87171;
 }
 
@@ -107,12 +137,14 @@ body {
   padding: 0;
 }
 
-[data-theme='dark'] .cm-editor {
+[data-theme='dark'] .cm-editor,
+[data-theme='sublime'] .cm-editor {
   background: var(--editor-bg);
   color: var(--text);
 }
 
-[data-theme='dark'] .cm-cursor {
+[data-theme='dark'] .cm-cursor,
+[data-theme='sublime'] .cm-cursor {
   border-left-color: var(--text);
 }
 
@@ -123,4 +155,8 @@ body {
 
 [data-theme='dark'] .hljs {
   color: #d1d5db;
+}
+
+[data-theme='sublime'] .hljs {
+  color: #f8f8f2;
 }

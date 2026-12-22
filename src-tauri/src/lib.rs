@@ -84,7 +84,7 @@ impl Default for Settings {
                 font_size: 14,
                 line_height: 1.6,
                 word_wrap: true,
-                line_numbers: false,
+                line_numbers: true,
             },
             ui: UISettings {
                 font_family: "system-ui".to_string(),
@@ -241,6 +241,17 @@ fn get_recent_path() -> Result<PathBuf> {
         .join("mdpad");
     std::fs::create_dir_all(&data_dir)?;
     Ok(data_dir.join("recent.json"))
+}
+
+fn recent_files(limit: usize) -> Vec<String> {
+    let Ok(path) = get_recent_path() else {
+        return Vec::new();
+    };
+    let Ok(content) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let list: Vec<String> = serde_json::from_str(&content).unwrap_or_default();
+    list.into_iter().take(limit).collect()
 }
 
 fn load_settings() -> Result<Settings> {
@@ -694,15 +705,53 @@ pub fn run() {
         watcher: Mutex::new(None),
     };
     
-    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+    use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 
     fn setup_native_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
-        let new = MenuItem::with_id(app, "menu-new", "New", true, Some("CmdOrCtrl+N"))?;
-        let open = MenuItem::with_id(app, "menu-open", "Open", true, Some("CmdOrCtrl+O"))?;
-        let save = MenuItem::with_id(app, "menu-save", "Save", true, Some("CmdOrCtrl+S"))?;
-        let save_as = MenuItem::with_id(app, "menu-save-as", "Save As", true, Some("CmdOrCtrl+Shift+S"))?;
+        // Shortcut accelerators are left off custom items: the frontend global
+        // shortcuts already handle them, and a GTK accelerator would fire twice.
+        let new = MenuItem::with_id(app, "menu-new", "New", true, None::<&str>)?;
+        let open = MenuItem::with_id(app, "menu-open", "Open", true, None::<&str>)?;
+        let save = MenuItem::with_id(app, "menu-save", "Save", true, None::<&str>)?;
+        let save_as = MenuItem::with_id(app, "menu-save-as", "Save As", true, None::<&str>)?;
+        let export_html = MenuItem::with_id(app, "menu-export-html", "Export as HTML...", true, None::<&str>)?;
+        let export_pdf = MenuItem::with_id(app, "menu-export-pdf", "Export as PDF...", true, None::<&str>)?;
         let exit = PredefinedMenuItem::quit(app, None)?;
-        let file = Submenu::with_items(app, "File", true, &[&new, &open, &save, &save_as, &PredefinedMenuItem::separator(app)?, &exit])?;
+
+        let recent = recent_files(10);
+        let recent_items: Vec<MenuItem<tauri::Wry>> = recent
+            .iter()
+            .filter_map(|p| {
+                let name = p.rsplit('/').next().unwrap_or(p).to_string();
+                MenuItem::with_id(app, format!("menu-recent:{}", p), name, true, None::<&str>).ok()
+            })
+            .collect();
+        let recent_menu = if recent_items.is_empty() {
+            let empty = MenuItem::with_id(app, "menu-recent-empty", "No recent files", false, None::<&str>)?;
+            Submenu::with_items(app, "Open Recent", true, &[&empty])?
+        } else {
+            let refs: Vec<&dyn IsMenuItem<tauri::Wry>> =
+                recent_items.iter().map(|item| item as &dyn IsMenuItem<tauri::Wry>).collect();
+            Submenu::with_items(app, "Open Recent", true, &refs)?
+        };
+
+        let file = Submenu::with_items(
+            app,
+            "File",
+            true,
+            &[
+                &new,
+                &open,
+                &recent_menu,
+                &save,
+                &save_as,
+                &PredefinedMenuItem::separator(app)?,
+                &export_html,
+                &export_pdf,
+                &PredefinedMenuItem::separator(app)?,
+                &exit,
+            ],
+        )?;
 
         let undo = PredefinedMenuItem::undo(app, None)?;
         let redo = PredefinedMenuItem::redo(app, None)?;
@@ -710,13 +759,56 @@ pub fn run() {
         let copy = PredefinedMenuItem::copy(app, None)?;
         let paste = PredefinedMenuItem::paste(app, None)?;
         let select_all = PredefinedMenuItem::select_all(app, None)?;
-        let edit = Submenu::with_items(app, "Edit", true, &[&undo, &redo, &PredefinedMenuItem::separator(app)?, &cut, &copy, &paste, &select_all])?;
+        let find = MenuItem::with_id(app, "menu-find", "Find", true, None::<&str>)?;
+        let replace = MenuItem::with_id(app, "menu-replace", "Replace", true, None::<&str>)?;
+        let edit = Submenu::with_items(
+            app,
+            "Edit",
+            true,
+            &[
+                &undo,
+                &redo,
+                &PredefinedMenuItem::separator(app)?,
+                &cut,
+                &copy,
+                &paste,
+                &select_all,
+                &PredefinedMenuItem::separator(app)?,
+                &find,
+                &replace,
+            ],
+        )?;
 
-        let settings = MenuItem::with_id(app, "menu-settings", "Settings...", true, Some("CmdOrCtrl+,"))?;
+        let view_editor = MenuItem::with_id(app, "menu-view-editor", "Editor", true, None::<&str>)?;
+        let view_viewer = MenuItem::with_id(app, "menu-view-viewer", "Viewer", true, None::<&str>)?;
+        let view_split = MenuItem::with_id(app, "menu-view-split", "Split", true, None::<&str>)?;
+        let toggle_outline = MenuItem::with_id(app, "menu-toggle-outline", "Toggle Outline", true, None::<&str>)?;
+        let toggle_line_numbers = MenuItem::with_id(app, "menu-toggle-line-numbers", "Toggle Line Numbers", true, None::<&str>)?;
+        let theme_light = MenuItem::with_id(app, "menu-theme-light", "Light", true, None::<&str>)?;
+        let theme_dark = MenuItem::with_id(app, "menu-theme-dark", "Dark", true, None::<&str>)?;
+        let theme_sublime = MenuItem::with_id(app, "menu-theme-sublime", "Sublime", true, None::<&str>)?;
+        let theme = Submenu::with_items(app, "Theme", true, &[&theme_light, &theme_dark, &theme_sublime])?;
+        let view = Submenu::with_items(
+            app,
+            "View",
+            true,
+            &[
+                &view_editor,
+                &view_viewer,
+                &view_split,
+                &PredefinedMenuItem::separator(app)?,
+                &toggle_outline,
+                &toggle_line_numbers,
+                &PredefinedMenuItem::separator(app)?,
+                &theme,
+            ],
+        )?;
+
+        let settings = MenuItem::with_id(app, "menu-settings", "Settings...", true, None::<&str>)?;
         let preferences = Submenu::with_items(app, "Preferences", true, &[&settings])?;
 
         let about = PredefinedMenuItem::about(app, None, None)?;
-        let menu = Menu::with_items(app, &[&about, &file, &edit, &preferences])?;
+        let menu = Menu::with_items(app, &[&file, &edit, &view, &preferences, &about])?;
         app.set_menu(menu)?;
         Ok(())
     }
@@ -727,6 +819,10 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
         .manage(state)
+        .on_menu_event(|app, event| {
+            let id = event.id().as_ref().to_string();
+            let _ = app.emit("menu-action", id);
+        })
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(

@@ -33,7 +33,7 @@ export interface FileSettings {
 
 export interface Settings {
   viewMode: 'editor' | 'viewer' | 'split';
-  theme: 'light' | 'dark';
+  theme: 'light' | 'dark' | 'sublime';
   editor: EditorSettings;
   ui: UISettings;
   markdown: MarkdownSettings;

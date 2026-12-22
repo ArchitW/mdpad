@@ -6,6 +6,7 @@
   import { searchStore } from '../stores/searchStore.svelte.ts';
   import { highlightMatches, clearHighlights } from '../lib/domHighlight';
   import { setViewerElement } from '../lib/viewerRegistry';
+  import { openUrl } from '@tauri-apps/plugin-opener';
   import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
 
   let viewerEl = $state<HTMLElement | undefined>(undefined);
@@ -48,7 +49,9 @@
       const href = (target as HTMLAnchorElement).href;
       if (href && (href.startsWith('http://') || href.startsWith('https://'))) {
         e.preventDefault();
-        window.open(href, '_blank');
+        void openUrl(href).catch((err) => {
+          console.error('Failed to open link:', err);
+        });
       } else if (href && href.startsWith('#')) {
         e.preventDefault();
         const id = href.slice(1);
