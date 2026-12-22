@@ -231,6 +231,12 @@
   });
 
   $effect(() => {
+    const editor = settingsStore.settings.editor;
+    document.documentElement.style.setProperty('--content-font-size', `${editor.fontSize}px`);
+    document.documentElement.style.setProperty('--content-line-height', String(editor.lineHeight));
+  });
+
+  $effect(() => {
     const title = documentStore.title;
     const windowTitle = title === 'Untitled' ? 'mdpad' : `${title} — mdpad`;
     void getCurrentWindow()
@@ -467,7 +473,8 @@
     padding: 24px 32px;
     max-width: 900px;
     margin: 0 auto;
-    line-height: 1.6;
+    font-size: var(--content-font-size, 14px);
+    line-height: var(--content-line-height, 1.6);
   }
 
   :global(.viewer h1),

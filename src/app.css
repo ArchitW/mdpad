@@ -1,5 +1,6 @@
 /* src/app.css */
 :root {
+  color-scheme: light;
   --bg: #ffffff;
   --text: #1f2937;
   --text-secondary: #4b5563;
@@ -28,38 +29,16 @@
   --scrollbar-track: #f3f4f6;
   --ui-font-family: system-ui;
   --ui-font-size: 13px;
+  --syntax-heading: #1d4ed8;
+  --syntax-link: #0b7285;
+  --syntax-code: #b45309;
+  --syntax-quote: #15803d;
+  --syntax-marker: #6b7280;
+  --syntax-meta: #6b7280;
 }
 
 [data-theme='dark'] {
-  --bg: #1c1f26;
-  --text: #c0c5d4;
-  --text-secondary: #657382;
-  --accent: #bf6172;
-  --accent-hover: #d08770;
-  --border: #4f5b6c;
-  --border-hover: #657382;
-  --editor-bg: #1c1f26;
-  --viewer-bg: #232830;
-  --code-bg: #232830;
-  --selection: #39414a;
-  --toolbar-bg: #1c1f26;
-  --toolbar-border: #4f5b6c;
-  --status-bg: #232830;
-  --status-border: #4f5b6c;
-  --input-bg: #232830;
-  --input-border: #4f5b6c;
-  --input-focus: #bf6172;
-  --button-bg: #232830;
-  --button-hover: #4f5b6c;
-  --button-active: #657382;
-  --dropdown-bg: #232830;
-  --dropdown-border: #4f5b6c;
-  --dropdown-hover: #4f5b6c;
-  --scrollbar-thumb: #4f5b6c;
-  --scrollbar-track: #1c1f26;
-}
-
-[data-theme='sublime'] {
+  color-scheme: dark;
   --bg: #272822;
   --text: #f8f8f2;
   --text-secondary: #b0b0a6;
@@ -86,6 +65,48 @@
   --dropdown-hover: #49483e;
   --scrollbar-thumb: #49483e;
   --scrollbar-track: #272822;
+  --syntax-heading: #f92672;
+  --syntax-link: #66d9ef;
+  --syntax-code: #e6db74;
+  --syntax-quote: #a6e22e;
+  --syntax-marker: #f8f8f2;
+  --syntax-meta: #75715e;
+}
+
+[data-theme='sublime'] {
+  color-scheme: dark;
+  --bg: #272822;
+  --text: #f8f8f2;
+  --text-secondary: #b0b0a6;
+  --accent: #f92672;
+  --accent-hover: #ff5c8a;
+  --border: #49483e;
+  --border-hover: #75715e;
+  --editor-bg: #272822;
+  --viewer-bg: #2b2c25;
+  --code-bg: #1e1f1c;
+  --selection: #49483e;
+  --toolbar-bg: #2b2c25;
+  --toolbar-border: #49483e;
+  --status-bg: #2b2c25;
+  --status-border: #49483e;
+  --input-bg: #1e1f1c;
+  --input-border: #49483e;
+  --input-focus: #f92672;
+  --button-bg: #33342c;
+  --button-hover: #49483e;
+  --button-active: #5a594e;
+  --dropdown-bg: #2b2c25;
+  --dropdown-border: #49483e;
+  --dropdown-hover: #49483e;
+  --scrollbar-thumb: #49483e;
+  --scrollbar-track: #272822;
+  --syntax-heading: #f92672;
+  --syntax-link: #66d9ef;
+  --syntax-code: #e6db74;
+  --syntax-quote: #a6e22e;
+  --syntax-marker: #f8f8f2;
+  --syntax-meta: #75715e;
 }
 
 * {
@@ -117,6 +138,17 @@ body {
   background: var(--selection);
 }
 
+/* Native select popups follow the theme (WebKitGTK uses color-scheme). */
+select {
+  background-color: var(--input-bg);
+  color: var(--text);
+}
+
+select option {
+  background-color: var(--dropdown-bg);
+  color: var(--text);
+}
+
 /* CodeMirror theme adjustments */
 .cm-editor {
   height: 100%;
@@ -133,8 +165,14 @@ body {
   text-decoration-color: #f87171;
 }
 
-.cm-editor .cm-line {
-  padding: 0;
+.cm-editor .cm-scroller .cm-content {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.cm-editor .cm-scroller .cm-line {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 [data-theme='dark'] .cm-editor,
