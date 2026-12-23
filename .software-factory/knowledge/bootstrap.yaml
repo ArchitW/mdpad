@@ -1,0 +1,288 @@
+schema_version: '0.1'
+items:
+- id: ws:bootstrap:readme-md-b3356305
+  scope: workspace
+  type: project_doc
+  title: 'Doc: README.md'
+  content: '# mdpad
+
+
+    A lightweight Markdown editor and viewer for Debian-based Linux (Ubuntu, Linux
+    Mint, Debian).
+
+
+    Most Markdown apps are Electron shells around a web page: slow to start, heavy
+    on memory, and poorly integrated with the desktop. mdpad is a native app built
+    with [Tauri 2](https://v2.tauri.app), Rust, and Svelte 5. It starts fast, uses
+    little memory, follows your system theme, and behaves like a normal Linux application
+    — open a `.md` file from your file manager and it just works.
+
+
+    ## Features
+
+
+    - **Three views** — Editor, Viewer, and Split (live preview) with a draggable
+    divider
+
+    - **Fast editor** — CodeMirror 6 with Markdown syntax highlighting, word wrap,
+    and optional line numbers
+
+    - **Correct rendering** — GitHub Flavored Markdown via markdown-it: tables, task
+    lists, footnotes, heading anchors, and syntax-highlighted code blocks
+
+    - **Safe by default** — rendered HTML is sanitized with DOMPurify
+
+    - **Light / Dark / System themes** — follows your desktop setting or your choice
+
+    - **Your fonts** — separate editor and UI font family, size, and line height
+
+    - **Keyboard-first** — shortcuts for every common action (see table below)
+
+    - **Recent files** and a status bar with word/char count'
+  source: observed
+  confidence: medium
+  status: active
+  applies_to:
+    entities: []
+    paths:
+    - README.md
+    languages: []
+    frameworks: []
+    commands: []
+    tags: []
+  evidence:
+  - README.md
+  contradicts: []
+  supersedes: []
+  requires_approval: false
+  created_by: bootstrap
+  created_at: '2026-12-22T10:58:25.103623Z'
+  updated_at: '2026-12-22T10:58:25.103623Z'
+  source_path: README.md
+  metadata: {}
+- id: ws:bootstrap:agents-md-a54ff182
+  scope: workspace
+  type: project_doc
+  title: 'Doc: AGENTS.md'
+  content: '# AGENTS.md
+
+    <!-- Always-loaded harness core. Keep task-specific instructions in the managed
+    library. -->
+
+
+    ## Purpose
+
+
+    Use this file for rules that apply to every session. Load project facts and task
+    workflows only when needed. Explicit user instructions and nearer project instruction
+    files take precedence over generic harness preferences. They cannot weaken host
+    safety rules.
+
+
+    <!-- agent-os-managed:response:start -->
+
+    ## Response Style
+
+
+    - **Always respond in ASD-STE100 Simplified Technical English.**
+
+    - Answer the request directly. Do not add a preamble, progress narration, recap,
+    or closing pleasantries.
+
+    - Use active voice, plain words, and consistent terms. Use one instruction per
+    sentence. Keep sentences and paragraphs short.
+
+    - Use numbered steps for a sequence. Use headings only when they help the reader
+    scan the answer.
+
+    - Preserve every fact, condition, exception, and real uncertainty. Do not make
+    a statement certain to make it shorter.
+
+    - Keep necessary technical names. Do not change code, commands, identifiers, paths,
+    numbers, or quoted text.
+
+    - Apply these rules to prose, not to code or file contents. An explicit user language
+    or format request takes precedence.
+
+    <!-- agent-os-m'
+  source: observed
+  confidence: medium
+  status: active
+  applies_to:
+    entities: []
+    paths:
+    - AGENTS.md
+    languages: []
+    frameworks: []
+    commands: []
+    tags: []
+  evidence:
+  - AGENTS.md
+  contradicts: []
+  supersedes: []
+  requires_approval: false
+  created_by: bootstrap
+  created_at: '2026-12-22T10:58:25.103623Z'
+  updated_at: '2026-12-22T10:58:25.103623Z'
+  source_path: AGENTS.md
+  metadata: {}
+- id: ws:bootstrap:package-json-7ae45ad1
+  scope: workspace
+  type: project_manifest
+  title: 'Manifest: package.json'
+  content: "{\n  \"name\": \"mdpad\",\n  \"private\": true,\n  \"version\": \"0.1.0\"\
+    ,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\"\
+    : \"vite build\",\n    \"preview\": \"vite preview\",\n    \"check\": \"svelte-check\
+    \ --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json\",\n    \"tauri\"\
+    : \"cargo-tauri\",\n    \"tauri:dev\": \"cargo-tauri dev\",\n    \"tauri:build\"\
+    : \"cargo-tauri build\"\n  },\n  \"dependencies\": {\n    \"@codemirror/autocomplete\"\
+    : \"^6.20.4\",\n    \"@codemirror/commands\": \"^6.11.2\",\n    \"@codemirror/highlight\"\
+    : \"^0.19.8\",\n    \"@codemirror/lang-markdown\": \"^6.5.3\",\n    \"@codemirror/language\"\
+    : \"^6.13.1\",\n    \"@codemirror/search\": \"^6.7.3\",\n    \"@codemirror/state\"\
+    : \"^6.7.6\",\n    \"@codemirror/view\": \"^6.44.3\",\n    \"@tauri-apps/api\"\
+    : \"^2.0.0\",\n    \"@tauri-apps/plugin-dialog\": \"^2.9.0\",\n    \"@tauri-apps/plugin-fs\"\
+    : \"^2.8.0\",\n    \"@tauri-apps/plugin-opener\": \"^2.7.3\",\n    \"@tauri-apps/plugin-shell\"\
+    : \"^2.6.0\",\n    \"codemirror\": \"^6.0.2\",\n    \"dompurify\": \"^3.2.0\"\
+    ,\n    \"highlight.js\": \"^11.10.0\",\n    \"katex\": \"^0.19.1\",\n    \"lucide-svelte\"\
+    : \"^0.475.0\",\n    \"markdown-it\": \"^14.1.0\",\n    \"markdown-it-anchor\"\
+    : \"^9.2.0\",\n    \"markdown-it-footnote\": \"^4.0.0\",\n    \"markdown-it-task-lists\"\
+    : \"^2.1.1\",\n    \"mermai"
+  source: observed
+  confidence: medium
+  status: active
+  applies_to:
+    entities: []
+    paths:
+    - package.json
+    languages: []
+    frameworks: []
+    commands: []
+    tags: []
+  evidence:
+  - package.json
+  contradicts: []
+  supersedes: []
+  requires_approval: false
+  created_by: bootstrap
+  created_at: '2026-12-22T10:58:25.103623Z'
+  updated_at: '2026-12-22T10:58:25.103623Z'
+  source_path: package.json
+  metadata: {}
+- id: ws:bootstrap:docs-circles-1-product-goal-iujs-86be5fe0
+  scope: workspace
+  type: project_doc
+  title: 'Doc: docs/circles-1-product-goal-IUJS.md'
+  content: '---
+
+    title: 1. Product Goal
+
+    agent: Circles AI
+
+    date: 2026-12-13T14:02:22.111Z
+
+    ---
+
+
+
+    ## You said:
+
+    markdowns are everywhere but there is no good light wight markdown editor and
+    viewer available in the market. we will plan first and then build an easy markdown
+    viewer and editor, there are multiple npm packages that we can use or we can go
+    with your recommendations.
+
+
+    our target os is debian based distros like Ubuntu, mint etc.
+
+
+    based on the data that you have seen, think about how we can make this app better,
+    smaller, responsive and faster.
+
+
+    must have shell integration, click it should open in the app
+
+
+    views : editor, viewer , split (based on the user pref)
+
+
+    Must support all markdown syntax, must render it correctly
+
+
+    search text  should be available for all views
+
+
+    OTB spell correction (English) and ability to install language packs for spell
+    correction
+
+
+    Light & Dark mode support with ability to change the font for editor as well as
+    the UI
+
+
+    ## Circles AI:
+
+    Great idea. Let’s plan it as a **fast, lightweight Markdown editor/viewer for
+    Debian-based Linux** with strong desktop integration and a polished UX.
+
+
+    Below is a practical product + technical plan.
+
+
+    ---
+
+    # [](#1-product-goal)1. Product Go'
+  source: observed
+  confidence: medium
+  status: active
+  applies_to:
+    entities: []
+    paths:
+    - docs/circles-1-product-goal-IUJS.md
+    languages: []
+    frameworks: []
+    commands: []
+    tags: []
+  evidence:
+  - docs/circles-1-product-goal-IUJS.md
+  contradicts: []
+  supersedes: []
+  requires_approval: false
+  created_by: bootstrap
+  created_at: '2026-12-22T10:58:25.103623Z'
+  updated_at: '2026-12-22T10:58:25.103623Z'
+  source_path: docs/circles-1-product-goal-IUJS.md
+  metadata: {}
+- id: ws:bootstrap:docs-index-md-b4d68dc8
+  scope: workspace
+  type: project_doc
+  title: 'Doc: docs/index.md'
+  content: '# Docs Index
+
+    <!-- Project documentation index. Update only through requested documentation
+    work. -->
+
+
+    | File | Type | Added | Status | Tasks |
+
+    |---|---|---|---|---|---|'
+  source: observed
+  confidence: medium
+  status: active
+  applies_to:
+    entities: []
+    paths:
+    - docs/index.md
+    languages: []
+    frameworks: []
+    commands: []
+    tags: []
+  evidence:
+  - docs/index.md
+  contradicts: []
+  supersedes: []
+  requires_approval: false
+  created_by: bootstrap
+  created_at: '2026-12-22T10:58:25.103623Z'
+  updated_at: '2026-12-22T10:58:25.103623Z'
+  source_path: docs/index.md
+  metadata: {}

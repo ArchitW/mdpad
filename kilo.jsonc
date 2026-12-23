@@ -1,0 +1,16 @@
+{
+  "mcp": {
+    "software-factory": {
+      "type": "local",
+      "command": [
+        "/home/archit/.local/bin/software-factory",
+        "serve",
+        "--workspace",
+        "/home/archit/Code/mdpad",
+        "--tool-name-style",
+        "underscore"
+      ],
+      "enabled": true
+    }
+  }
+}

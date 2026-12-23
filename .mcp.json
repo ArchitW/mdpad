@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "software-factory": {
+      "command": "/home/archit/.local/bin/software-factory",
+      "args": [
+        "serve",
+        "--workspace",
+        "/home/archit/Code/mdpad",
+        "--tool-name-style",
+        "underscore"
+      ]
+    }
+  }
+}
